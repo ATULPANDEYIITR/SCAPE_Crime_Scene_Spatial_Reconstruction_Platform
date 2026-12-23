@@ -13,12 +13,12 @@ Updated: 2026-12-23
 - Geometry includes 3D centroid, axis-aligned bounds/extents and pairwise distances for up to 200 points.
 - Replaced the placeholder test with unit and CLI tests covering coordinates, geometry, empty scenes, large-scene limits, duplicate records, path traversal, persistence and tamper detection.
 - Added package metadata, Python 3.11-3.13 CI matrix, package build workflow, .env.example, secure ignore rules, README, SECURITY.md, architecture/data-handling docs, PLAN.md and CHANGELOG.md.
-- Added Ruff-driven typing and import-order corrections after reading GitHub Actions logs. The lint gate was retained.
-- Local verification after the final source changes: python -m compileall -q src main.py tests passed; python -m pytest -q passed (22 tests); git diff --check passed; secret-pattern scan found no matching credentials.
+- Fixed strict Ruff typing and import-order findings discovered in actual CI logs without suppressing or weakening lint rules.
+- Local verification after final source changes: python -m compileall -q src main.py tests passed; python -m pytest -q passed (22 tests); git diff --check passed; secret-pattern scan found no matching credentials.
 - Built a wheel, installed it in a clean isolated virtual environment and completed create, evidence-record, verify and JSON-export smoke tests.
+- GitHub Actions clean checkout installed the package and ran the workflow. CI run 51228072806 for source commit f3fa6d136d8a52c90b111ea06afa209bca584658 completed successfully: Python 3.11, 3.12 and 3.13 test jobs passed, and the package build passed.
 - Published source and operational documentation directly to main using fast-forward ref updates only. No force push or history rewrite was performed.
-- Latest source commit: f3fa6d136d8a52c90b111ea06afa209bca584658.
-- Verified main is unprotected and the CI workflow is registered and active.
+- Main branch remains unprotected; connected account has admin/push permissions.
 
 ## Important commits
 
@@ -37,19 +37,20 @@ A verification follow-up commit, 6d6b88deb6b4e2b3423b59cf66c22a4b8b094350, conta
 - The hash-linked audit history is tamper-evident, not signed, immutable, trusted-time stamped or a legal chain-of-custody system.
 - No real case data was added. No public API, external database or cloud upload service was introduced.
 
-## Verification status
+## Final verification status
 
 - Local compile: passed.
 - Local tests: passed, 22 tests.
 - Local wheel build and isolated install: passed.
 - Local end-to-end CLI smoke test: passed.
-- GitHub Actions package build: passed in runs 4 and 5.
-- Earlier GitHub Actions matrix runs failed at Ruff. The reported issues were resolved with source import/type updates. The most recent CI run, run #6 (51228072806) for source commit f3fa6d136d8a52c90b111ea06afa209bca584658, was queued at the last check. Its matrix and build results are not yet available; full CI success is not claimed.
-- Direct fresh clone from this execution environment was unavailable because it could not resolve github.com. GitHub Actions successfully checked out the repository to run the workflow.
+- GitHub Actions test matrix: passed for Python 3.11, 3.12 and 3.13.
+- GitHub Actions Ruff check and bytecode compilation: passed on all matrix jobs.
+- GitHub Actions package build: passed.
+- GitHub workflow run: [51228072806](https://github.com/ATULPANDEYIITR/SCAPE_Crime_Scene_Spatial_Reconstruction_Platform/actions/runs/51228072806), conclusion success.
+- GitHub Actions performs a clean checkout. Direct clone from this execution environment was unavailable because it could not resolve github.com.
 
 ## Pending / blocked
 
-- The GitHub connector exposes no tag-creation operation. The backup branch exists, but the requested backup-before-agent tag and a release tag were not created.
+- The GitHub connector exposes no tag-creation operation. The backup branch exists and points to the original commit, but the requested backup-before-agent tag and a release tag were not created.
 - No approved hosting target or deployment credential is configured. SCAPE stores potentially sensitive investigative location data locally; no public deployment was attempted and no live URL is claimed.
-- Await CI run #6 and inspect all Python matrix and build jobs before calling the repository fully verified.
 - Operational or evidentiary use still requires independent agency validation, calibrated survey procedures, access/backup controls and legal/procedural review.
