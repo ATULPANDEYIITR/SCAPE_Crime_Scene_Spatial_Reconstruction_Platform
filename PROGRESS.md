@@ -2,36 +2,27 @@
 
 Updated: 2026-12-23
 
-## Current refinement: version 0.2.0
+## Current refinement: version 0.2.1
 
-- Added strict CSV survey import with UTF-8/BOM support, a documented schema, 20 MiB and 10,000-row limits, duplicate-ID checks and complete-file validation before persistence.
-- Added atomic batch evidence persistence. A duplicate or invalid record rejects the batch without partially changing the scene.
-- Added a self-contained SVG top-down XY plan view with numeric coordinate ticks, escaped labels, accessible title/description, XML control-character filtering and Z-coordinate marker tooltips.
-- Added atomic JSON/SVG export creation that refuses to overwrite an existing path.
-- Strengthened models with a plus/minus 1,000,000,000 metre numeric bound and a 10,000-evidence-item scene limit.
-- Hardened storage against duplicate JSON keys, symbolic scene files, oversized scene documents and malformed event records.
-- Reworked batch persistence and audit replay to construct the final scene once, avoiding repeated tuple copies as the survey grows.
-- Added a 1,000-point batch import and integrity-replay test.
-- Updated package version to 0.2.0 and refreshed README, architecture, evidence-handling, changelog and implementation plan.
+- Added recursive metadata normalization and freezing. Evidence-item metadata no longer retains mutable references to caller-owned nested dictionaries or lists; to_dict returns detached JSON-compatible copies.
+- Added a 32-level metadata nesting bound, string-only object keys and strict duplicate-key rejection shared by CLI metadata, CSV metadata and saved scene files.
+- Changed scene-file loading to open a regular file, use no-follow/non-blocking flags where supported and read at most the configured size limit plus one byte before parsing.
+- Added regression tests for nested metadata mutation, duplicate JSON keys through CLI and CSV, metadata depth, bounded reads and FIFO rejection.
+- Updated CI to Python 3.11-3.15, pinned actions/checkout v7.0.1 and actions/setup-python v7.1.0 to verified immutable commit SHAs, and added an isolated built-wheel end-to-end smoke test.
+- Updated the package version to 0.2.1 and refreshed README, architecture, evidence-handling, changelog and plan documentation.
 
-## Latest commits
+## Previous completed version 0.2.0
 
-- 4945a61b5054e6cb20a472ceb493ed108db01a8d - feat: add survey CSV import and SVG plan views
-- d5ce5f5600493c194b4f0c1c32dc627378e18e58 - style: clarify SVG string assembly
-- 4d904774b16f746c94761d14806991dacf383b1d - style: simplify SVG string call arguments
-- b31295744751850af663c65e724b22afe082670f - perf: build scene batches and audit replay in linear time
-- 969de1243f45be200ee65abe918f28edebf87006 - style: remove unused scene-limit import
-- c934ae21198b5187a90892aba60788df81a7b05d - fix: handle malformed CSV headers and duplicate batch IDs
+- Added strict CSV survey import, atomic batch evidence persistence, SVG plan views and no-overwrite exports.
+- Added scene-file size, evidence-count, coordinate and CSV limits.
+- CI run 51231323880 passed the Python 3.11-3.13 matrix and package build for version 0.2.0.
 
-## Final verification status
+## Current verification
 
-- GitHub Actions run 51231323880 for source commit c934ae21198b5187a90892aba60788df81a7b05d completed successfully.
-- Python 3.11: Ruff passed, 46 tests passed, bytecode compilation passed.
-- Python 3.12: Ruff passed, 46 tests passed, bytecode compilation passed.
-- Python 3.13: Ruff passed, 46 tests passed, bytecode compilation passed.
-- Package build: wheel and source distribution build passed.
-- GitHub Actions checked out the repository and installed the package from the clean checkout.
-- Previous 0.1.0 baseline run 51228072806 also passed all four jobs.
+- Source changes are committed in this refinement; the new CI matrix and wheel smoke test have not completed yet.
+- Previous 0.2.0 CI run 51231323880 passed all four jobs.
+- Previous 0.1.0 CI run 51228072806 passed all four jobs.
+- Awaiting the new 0.2.1 CI result for Python 3.11-3.15 and the isolated package install/export smoke test.
 
 ## Decisions and boundaries
 

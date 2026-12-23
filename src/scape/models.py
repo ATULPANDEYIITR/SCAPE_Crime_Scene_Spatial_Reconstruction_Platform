@@ -2,19 +2,60 @@
 
 from __future__ import annotations
 
-import copy
 import json
 import math
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from types import MappingProxyType
 from typing import Any
 
 _ID_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
 MAX_METADATA_BYTES = 16_384
+MAX_METADATA_DEPTH = 32
 MAX_SCENE_EVIDENCE_ITEMS = 10_000
 MAX_ABS_COORDINATE_M = 1_000_000_000.0
+
+
+def _normalize_json_value(value: Any, depth: int = 0) -> Any:
+    """Copy and validate a JSON value, requiring string object keys and bounded nesting."""
+    if depth > MAX_METADATA_DEPTH:
+        raise ValueError(f"metadata nesting must not exceed {MAX_METADATA_DEPTH} levels.")
+    if isinstance(value, Mapping):
+        normalized: dict[str, Any] = {}
+        for key, child in value.items():
+            if not isinstance(key, str):
+                raise TypeError("metadata object keys must be strings.")
+            normalized[key] = _normalize_json_value(child, depth + 1)
+        return normalized
+    if isinstance(value, (list, tuple)):
+        return [_normalize_json_value(child, depth + 1) for child in value]
+    if value is None or isinstance(value, (str, bool, int)):
+        return value
+    if isinstance(value, float):
+        if not math.isfinite(value):
+            raise ValueError("metadata numbers must be finite.")
+        return value
+    raise TypeError("metadata values must use JSON-compatible types.")
+
+
+def _freeze_json(value: Any) -> Any:
+    """Recursively freeze normalized dictionaries and arrays."""
+    if isinstance(value, dict):
+        return MappingProxyType({key: _freeze_json(child) for key, child in value.items()})
+    if isinstance(value, list):
+        return tuple(_freeze_json(child) for child in value)
+    return value
+
+
+def _thaw_json(value: Any) -> Any:
+    """Return a detached JSON-compatible copy of a frozen metadata value."""
+    if isinstance(value, Mapping):
+        return {key: _thaw_json(child) for key, child in value.items()}
+    if isinstance(value, tuple):
+        return [_thaw_json(child) for child in value]
+    return value
 
 
 def utc_now() -> str:
@@ -108,14 +149,18 @@ class EvidenceItem:
         if not isinstance(self.metadata, Mapping):
             raise TypeError("metadata must be a JSON object.")
         try:
+            normalized_metadata = _normalize_json_value(self.metadata)
             encoded = json.dumps(
-                dict(self.metadata), ensure_ascii=False, allow_nan=False, separators=(",", ":")
+                normalized_metadata, ensure_ascii=False, allow_nan=False, separators=(",", ":")
             )
-        except (TypeError, ValueError) as exc:
-            raise ValueError("metadata must contain only finite JSON-compatible values.") from exc
-        if len(encoded.encode("utf-8")) > MAX_METADATA_BYTES:
+            encoded_size = len(encoded.encode("utf-8"))
+        except (TypeError, ValueError, UnicodeError, RecursionError) as exc:
+            raise ValueError(
+                "metadata must contain bounded, finite JSON-compatible values with string keys."
+            ) from exc
+        if encoded_size > MAX_METADATA_BYTES:
             raise ValueError(f"metadata must be no larger than {MAX_METADATA_BYTES} bytes.")
-        object.__setattr__(self, "metadata", copy.deepcopy(dict(self.metadata)))
+        object.__setattr__(self, "metadata", _freeze_json(normalized_metadata))
         _validate_timestamp(self.recorded_at, "recorded_at")
 
     def to_dict(self) -> dict[str, Any]:
@@ -125,7 +170,7 @@ class EvidenceItem:
             "category": self.category,
             "position": self.position.to_dict(),
             "description": self.description,
-            "metadata": copy.deepcopy(dict(self.metadata)),
+            "metadata": _thaw_json(self.metadata),
             "recorded_at": self.recorded_at,
         }
 

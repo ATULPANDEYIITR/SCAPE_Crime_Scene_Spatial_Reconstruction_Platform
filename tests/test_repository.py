@@ -1,7 +1,9 @@
 import json
+import os
 
 import pytest
 
+import scape.repository as repository_module
 from scape.models import EvidenceItem, Point3D, Scene
 from scape.repository import SceneRepository, StoreError
 
@@ -136,3 +138,20 @@ def test_batch_import_rejects_duplicate_ids_within_the_batch(tmp_path) -> None:
         repository.add_evidence_batch("scene-1", (_item("item-1"), _item("item-1")))
     assert repository.load_scene("scene-1").evidence == ()
     assert repository.verify_integrity("scene-1")["event_count"] == 1
+
+
+def test_scene_file_read_is_bounded(monkeypatch, tmp_path) -> None:
+    monkeypatch.setattr(repository_module, "MAX_SCENE_FILE_BYTES", 8)
+    path = tmp_path / "scene-1.json"
+    path.write_bytes(b'{"schema_version":1}')
+    with pytest.raises(StoreError, match="safety limit"):
+        SceneRepository(tmp_path).load_scene("scene-1")
+
+
+def test_non_regular_scene_input_is_rejected(tmp_path) -> None:
+    if not hasattr(os, "mkfifo"):
+        pytest.skip("FIFO files are not supported on this platform.")
+    path = tmp_path / "scene-1.json"
+    os.mkfifo(path)
+    with pytest.raises(StoreError, match="regular files"):
+        SceneRepository(tmp_path).load_scene("scene-1")

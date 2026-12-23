@@ -14,6 +14,7 @@ from .fileio import write_new_text
 from .geometry import reconstruct
 from .models import EvidenceItem, Point3D, Scene
 from .repository import SceneRepository, StoreError
+from .strictjson import loads_json_object
 from .visualization import render_plan_view
 
 
@@ -80,9 +81,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             repository.create_scene(scene)
             result = {"created": True, "scene_id": scene.scene_id, "title": scene.title}
         elif args.command == "add-evidence":
-            metadata = json.loads(args.metadata)
-            if not isinstance(metadata, dict):
-                raise ValueError("--metadata must decode to a JSON object.")
+            metadata = loads_json_object(args.metadata, field_name="--metadata")
             item = EvidenceItem(
                 item_id=args.item_id,
                 label=args.label,

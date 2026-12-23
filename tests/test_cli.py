@@ -36,7 +36,19 @@ def test_cli_invalid_metadata_returns_error(tmp_path, capsys) -> None:
     assert main(["--data-dir", str(tmp_path), "add-evidence", "--scene-id", "scene-1",
                  "--item-id", "item-1", "--label", "A", "--category", "marker",
                  "--x", "0", "--y", "0", "--z", "0", "--metadata", "[]"]) == 2
-    assert "metadata must decode" in capsys.readouterr().err
+    assert "must be a JSON object" in capsys.readouterr().err
+
+
+def test_cli_rejects_duplicate_json_metadata_keys(tmp_path, capsys) -> None:
+    command = [
+        "--data-dir", str(tmp_path), "add-evidence",
+        "--scene-id", "scene-1", "--item-id", "item-1",
+        "--label", "Marker A", "--category", "marker",
+        "--x", "0", "--y", "0", "--z", "0",
+        "--metadata", '{"source":"first","source":"second"}',
+    ]
+    assert main(command) == 2
+    assert "duplicate JSON key" in capsys.readouterr().err
 
 
 def test_cli_csv_import_then_svg_render(tmp_path, capsys) -> None:

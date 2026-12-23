@@ -6,13 +6,14 @@ SCAPE is a local-first Python CLI. The runtime has no third-party dependencies a
 
 ## Components
 
-1. **Models** (src/scape/models.py) validate scene IDs, timezone-aware timestamps, bounded finite 3D coordinates, units, evidence metadata, scene size and duplicate IDs.
-2. **Geometry** (src/scape/geometry.py) calculates Euclidean distances, centroid, axis-aligned bounds, extents and bounded pairwise distances.
-3. **Repository** (src/scape/repository.py) stores versioned JSON documents, rejects duplicate JSON keys and symbolic scene files, applies file-size limits, writes updates through temporary files and atomic replacement, and verifies the event chain against the persisted scene snapshot.
-4. **CSV ingestion** (src/scape/csvio.py) parses a documented UTF-8 survey format, validates every row and returns a complete batch before persistence.
-5. **Visualization** (src/scape/visualization.py) renders a self-contained SVG top-down XY projection with coordinate tick labels and Z values in marker tooltips.
-6. **File output** (src/scape/fileio.py) creates new export files atomically and refuses to overwrite an existing path.
-7. **CLI** (src/scape/cli.py) exposes scene creation, evidence entry, CSV import, inspection, reconstruction, SVG rendering, integrity verification and scene listing.
+1. **Models** (src/scape/models.py) validate scene IDs, timezone-aware timestamps, bounded finite 3D coordinates, units, evidence metadata, scene size and duplicate IDs. Metadata is normalized, depth-limited and recursively frozen.
+2. **Strict JSON** (src/scape/strictjson.py) rejects duplicate object keys in CLI metadata and CSV metadata; the repository uses the same duplicate-key check for saved scene files.
+3. **Geometry** (src/scape/geometry.py) calculates Euclidean distances, centroid, axis-aligned bounds, extents and bounded pairwise distances.
+4. **Repository** (src/scape/repository.py) stores versioned JSON documents, rejects duplicate JSON keys and symbolic scene files, applies file-size limits, writes updates through temporary files and atomic replacement, and verifies the event chain against the persisted scene snapshot.
+5. **CSV ingestion** (src/scape/csvio.py) parses a documented UTF-8 survey format, validates every row and returns a complete batch before persistence.
+6. **Visualization** (src/scape/visualization.py) renders a self-contained SVG top-down XY projection with coordinate tick labels and Z values in marker tooltips.
+7. **File output** (src/scape/fileio.py) creates new export files atomically and refuses to overwrite an existing path.
+8. **CLI** (src/scape/cli.py) exposes scene creation, evidence entry, CSV import, inspection, reconstruction, SVG rendering, integrity verification and scene listing.
 
 ## Persistence format
 
@@ -27,7 +28,8 @@ Coordinates are finite numeric X/Y/Z values in metres in one named local Cartesi
 ## Resource limits
 
 - Up to 10,000 evidence points per scene.
-- Up to 64 MiB per saved scene document.
+- Up to 64 MiB per saved scene document, enforced while reading as well as before writing.
+- Up to 32 nested metadata levels and 16 KiB per evidence metadata object.
 - Up to 20 MiB and 10,000 rows per CSV import.
 - Pairwise distance output only when a scene contains at most 200 points.
 - SVG width 480-4,000 pixels and height 360-3,000 pixels.

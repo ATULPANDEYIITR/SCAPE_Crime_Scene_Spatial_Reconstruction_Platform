@@ -4,11 +4,14 @@
 
 - [x] Project purpose is constrained to local spatial documentation of crime-scene evidence locations.
 - [x] Python package and CLI support Python 3.11 or newer with reproducible installation metadata.
+- [x] Evidence metadata is normalized, bounded, deeply frozen and returned as detached copies.
+- [x] CLI, CSV and stored-scene JSON parsing reject duplicate object keys.
 - [x] Scene and evidence inputs validate identifiers, timezone-aware timestamps, finite coordinates, units and metadata.
 - [x] Scene creation and evidence recording persist locally without silently overwriting an existing scene.
 - [x] Spatial summaries calculate 3D centroid, bounds, extents and bounded pairwise distances.
 - [x] Audit history is hash-linked and its reconstruction is checked against the persisted scene snapshot.
 - [x] JSON parsing rejects duplicate keys; audit records require valid structure, timestamps, sequences, event types and hashes.
+- [x] Scene file reads are bounded and reject symbolic/non-regular files.
 - [x] Scene file size, evidence count, CSV input and coordinate numeric ranges are bounded.
 - [x] CSV import validates the complete file before one atomic update and rejects duplicate item IDs.
 - [x] Batch persistence and audit replay construct the final scene once rather than copying a growing tuple for every point.
@@ -16,7 +19,7 @@
 - [x] JSON and SVG exports are atomic and refuse to overwrite existing paths.
 - [x] Tests cover geometry, CSV parsing, all-or-nothing imports, SVG escaping, persistence integrity, symbolic files, no-overwrite exports and a 1,000-point survey batch.
 - [x] README, architecture, evidence-handling and changelog documents describe the implemented workflows and limitations.
-- [x] GitHub Actions run 51231323880 passed for source commit c934ae21198b5187a90892aba60788df81a7b05d: Python 3.11, 3.12 and 3.13 each passed Ruff, 46 tests and bytecode compilation; package wheel and source distribution build passed.
+- [ ] GitHub Actions must pass Python 3.11 through 3.15, Ruff, tests, bytecode compilation, isolated wheel installation and CLI smoke test for this refinement.
 - [x] A clean GitHub Actions checkout installed the project and completed the full verification workflow.
 - [ ] Backup and release tags have been pushed; the connected GitHub actions do not expose tag creation. The backup branch exists and points to the original commit.
 - [ ] Production deployment has been performed; no approved hosting or operational evidence environment is configured, and public hosting is inappropriate for sensitive scene data.
@@ -27,7 +30,8 @@
 2. **Core implementation**: build validated models, deterministic geometry, local persistence and the CLI.
 3. **Operations and governance**: add CI, configuration examples, security guidance, architecture and evidence-handling documentation.
 4. **Workflow refinement**: add bulk CSV ingestion, plan-view exports, safer file handling and scalable batch processing.
-5. **Release readiness**: verify CI, clean-checkout setup and approved deployment controls before tagging a release.
+5. **Data-integrity refinement**: make metadata immutable, reject duplicate JSON keys consistently and bound scene-file reads.
+6. **Release readiness**: verify CI, clean-checkout setup and approved deployment controls before tagging a release.
 
 ## Design decisions
 

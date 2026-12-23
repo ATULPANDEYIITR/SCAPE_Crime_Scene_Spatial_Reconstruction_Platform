@@ -8,6 +8,8 @@ SCAPE is a local-first Python command-line toolkit for recording surveyed eviden
 
 - Create named scenes in a local Cartesian coordinate frame measured in metres.
 - Record uniquely identified evidence-location points with descriptions and bounded JSON metadata.
+- Normalize and deeply freeze metadata; reject duplicate JSON object keys in scene, CLI and CSV inputs.
+- Bound scene-file reads and reject non-regular or symbolic scene files.
 - Import multiple surveyed locations from a strict CSV format. All rows are validated before one atomic scene update.
 - Generate a self-contained SVG top-down XY plan view, with numeric axes and Z-coordinate tooltips.
 - Validate identifiers, timezone-aware timestamps, coordinate values, metadata and scene size.
@@ -19,7 +21,7 @@ SCAPE is a local-first Python command-line toolkit for recording surveyed eviden
 
 ## Requirements
 
-- Python 3.11 or newer.
+- Python 3.11 or newer. CI tests Python 3.11, 3.12, 3.13, 3.14 and 3.15.
 - Windows, macOS or Linux.
 - Optional development tools: pytest and Ruff (see requirements-dev.txt).
 
@@ -58,7 +60,7 @@ scape --data-dir ./data/scenes list-scenes
 
 Coordinates are local X, Y and Z values in metres. Establish and document the origin, axis orientation, measurement equipment, calibration, measurement uncertainty and operator procedure outside the application. SCAPE does not perform coordinate registration or convert coordinate systems. Coordinates are limited to ±1,000,000,000 metres for numeric stability; this is a software safety limit, not a survey accuracy statement.
 
-The --metadata argument accepts a JSON object, for example --metadata '{"source":"training","confidence_note":"not assessed"}'. Do not put names, addresses, case identifiers or other sensitive information in metadata unless your agency has approved the storage location and handling process.
+The --metadata argument accepts a JSON object, for example --metadata '{"source":"training","confidence_note":"not assessed"}'. Metadata is limited to 16 KiB and 32 nested levels, requires string object keys and is immutable after validation. Duplicate keys are rejected. Do not put names, addresses, case identifiers or other sensitive information in metadata unless your agency has approved the storage location and handling process.
 
 ## CSV survey import
 
@@ -121,7 +123,7 @@ The .env.example file is a reference template, not a required runtime dependency
 
 ## Data model and output
 
-Each scene is stored in one scene-ID JSON file with a schema version, scene metadata, evidence points and an event history. Event hashes are calculated over canonical JSON and linked to the preceding event. On verification, SCAPE checks the event structure, hash chain and that the saved scene can be rebuilt from the recorded events. Duplicate JSON object keys are rejected rather than silently accepted.
+Each scene is stored in one scene-ID JSON file with a schema version, scene metadata, evidence points and an event history. Event hashes are calculated over canonical JSON and linked to the preceding event. On verification, SCAPE checks the event structure, hash chain and that the saved scene can be rebuilt from the recorded events. Duplicate JSON object keys are rejected rather than silently accepted. Metadata is normalized, bounded to 32 nested levels, deeply frozen in evidence models, and returned as detached JSON-compatible copies.
 
 The event history detects accidental or unsophisticated edits, but it is **not a digital signature, trusted timestamp, write-once archive or legal chain-of-custody system**. A person who can rewrite the entire local file can recalculate its hashes. Back up and preserve original records under your agency's approved evidence-management procedures.
 
@@ -131,7 +133,8 @@ Scene files are designed for one writer process at a time. Individual writes are
 
 ## Architecture
 
-- src/scape/models.py: validated scene, evidence and point models.
+- src/scape/models.py: validated scene, evidence and point models with deeply immutable metadata.
+- src/scape/strictjson.py: duplicate-key-safe JSON parsing for user input and stored records.
 - src/scape/geometry.py: deterministic 3D geometric calculations.
 - src/scape/repository.py: local JSON persistence, atomic writes, file bounds and event-chain verification.
 - src/scape/csvio.py: strict, all-or-nothing CSV parsing.
@@ -146,7 +149,7 @@ The application deliberately has no network listener or hosted data plane. This 
 
 Install the package on an agency-managed workstation or approved isolated environment using the Installation steps. Select a storage directory on an access-controlled, encrypted volume covered by the agency's backup and retention policy. Restrict access to the data directory, preserve original files, and export only to approved destinations. Test restore procedures before relying on backups. Do not deploy the tool as a public web service or put real case records into a public repository.
 
-A release artifact can be built with python -m pip install build followed by python -m build. Continuous integration runs tests, static checks and package builds on supported Python versions. No cloud deployment is configured because the application is intentionally local-first and the repository contains no approved hosting or evidence-data environment.
+A release artifact can be built with python -m pip install build followed by python -m build. Continuous integration tests Python 3.11-3.15, pins GitHub Actions to immutable releases, runs tests and static checks, compiles source, builds distributions and smoke-tests the installed wheel. No cloud deployment is configured because the application is intentionally local-first and the repository contains no approved hosting or evidence-data environment.
 
 ## Development and verification
 
@@ -163,6 +166,7 @@ python -m compileall -q src main.py tests
 - **scape is not recognized:** reinstall with python -m pip install ., or use python -m scape from an editable installation.
 - **Scene already exists:** choose a new scene ID. SCAPE does not overwrite an existing scene on creation.
 - **Duplicate item ID:** choose a new item ID or correct the CSV. CSV imports are all-or-nothing.
+- **Duplicate JSON key:** correct the CLI metadata string or CSV metadata cell. Duplicate keys are intentionally rejected.
 - **Existing export path:** choose a new JSON or SVG path. SCAPE deliberately refuses to overwrite exports.
 - **Scene does not exist:** check --data-dir and the exact scene ID used when it was created.
 - **Invalid coordinate:** coordinates must be finite numeric values within the documented numeric bound. Convert all measurements to metres before entry.

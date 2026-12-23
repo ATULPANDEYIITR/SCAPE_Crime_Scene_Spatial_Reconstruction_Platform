@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 import csv
-import json
 from pathlib import Path
 
 from .models import EvidenceItem, Point3D
+from .strictjson import loads_json_object
 
 REQUIRED_COLUMNS = {"item_id", "label", "category", "x", "y", "z"}
 OPTIONAL_COLUMNS = {"description", "metadata", "recorded_at"}
@@ -64,13 +64,9 @@ def load_evidence_csv(path: str | Path) -> tuple[EvidenceItem, ...]:
                     raise CsvImportError(f"Row {row_number}: column count does not match the header.")
                 metadata_text = (row.get("metadata") or "").strip() or "{}"
                 try:
-                    metadata = json.loads(metadata_text)
-                except json.JSONDecodeError as exc:
-                    raise CsvImportError(
-                        f"Row {row_number}: metadata must contain valid JSON."
-                    ) from exc
-                if not isinstance(metadata, dict):
-                    raise CsvImportError(f"Row {row_number}: metadata must be a JSON object.")
+                    metadata = loads_json_object(metadata_text, field_name="metadata")
+                except ValueError as exc:
+                    raise CsvImportError(f"Row {row_number}: {exc}") from exc
 
                 try:
                     item = EvidenceItem(

@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 import re
+import stat
 import tempfile
 from collections.abc import Iterable, Mapping
 from datetime import datetime
@@ -13,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from .models import EvidenceItem, Scene, utc_now
+from .strictjson import unique_object
 
 _ZERO_HASH = "0" * 64
 _HASH_PATTERN = re.compile(r"^[0-9a-f]{64}$")
@@ -28,16 +30,6 @@ def _canonical_json(value: Any) -> str:
     return json.dumps(
         value, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False
     )
-
-
-def _unique_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
-    """Reject duplicate JSON keys rather than silently accepting the last value."""
-    result: dict[str, Any] = {}
-    for key, value in pairs:
-        if key in result:
-            raise ValueError(f"Duplicate JSON key: {key!r}.")
-        result[key] = value
-    return result
 
 
 def _event_hash(event: Mapping[str, Any]) -> str:
@@ -151,22 +143,36 @@ class SceneRepository:
 
     def _read_document(self, scene_id: str) -> dict[str, Any]:
         path = self._path(scene_id)
+        descriptor = -1
         try:
             if path.is_symlink():
                 raise StoreError("Scene files must not be symbolic links.")
-            if path.stat().st_size > MAX_SCENE_FILE_BYTES:
+            flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+            descriptor = os.open(path, flags)
+            if not stat.S_ISREG(os.fstat(descriptor).st_mode):
+                raise StoreError("Scene records must be regular files.")
+            with os.fdopen(descriptor, "rb") as stream:
+                descriptor = -1
+                payload = stream.read(MAX_SCENE_FILE_BYTES + 1)
+            if len(payload) > MAX_SCENE_FILE_BYTES:
                 raise StoreError(
                     f"Scene file exceeds the {MAX_SCENE_FILE_BYTES}-byte safety limit."
                 )
-            document = json.loads(
-                path.read_text(encoding="utf-8"), object_pairs_hook=_unique_object
-            )
+            document = json.loads(payload.decode("utf-8"), object_pairs_hook=unique_object)
         except FileNotFoundError as exc:
             raise StoreError(f"Scene {scene_id!r} does not exist.") from exc
         except StoreError:
             raise
+        except RecursionError as exc:
+            raise StoreError("Scene document nesting exceeds the supported parser depth.") from exc
         except (OSError, UnicodeError, ValueError) as exc:
             raise StoreError(f"Cannot read scene {scene_id!r}: {exc}") from exc
+        finally:
+            if descriptor != -1:
+                try:
+                    os.close(descriptor)
+                except OSError:
+                    pass
 
         if (
             not isinstance(document, dict)

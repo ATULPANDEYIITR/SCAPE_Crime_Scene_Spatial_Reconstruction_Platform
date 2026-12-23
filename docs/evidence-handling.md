@@ -12,7 +12,7 @@ Bulk imports accept a narrow UTF-8 CSV structure with required item ID, label, c
 
 ## Data protection
 
-Scene IDs, labels, descriptions, metadata and exported plan views can reveal case details or sensitive locations. Use synthetic data in development and CI. Keep real records out of the repository and public exports. Select a storage volume approved for the applicable data classification, with access restrictions, encryption, backup and retention controls. Exports are created with restrictive file permissions where supported and are not overwritten automatically.
+Scene IDs, labels, descriptions, metadata and exported plan views can reveal case details or sensitive locations. Metadata objects are normalized and recursively frozen in memory, and serializers return detached copies so application callers cannot mutate a validated evidence record through a nested reference. Duplicate JSON keys are rejected in CLI input, CSV metadata and saved scene files. Use synthetic data in development and CI. Keep real records out of the repository and public exports. Select a storage volume approved for the applicable data classification, with access restrictions, encryption, backup and retention controls. Exports are created with restrictive file permissions where supported and are not overwritten automatically.
 
 ## Integrity history
 

@@ -21,12 +21,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.11", "3.12", "3.13"]
+        python-version: ["3.11", "3.12", "3.13", "3.14", "3.15"]
     steps:
       - name: Check out source
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python-version }}
           cache: pip
@@ -42,16 +42,32 @@ jobs:
         run: python -m compileall -q src main.py tests
 
   build:
-    name: Build package
+    name: Build and smoke-test package
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: "3.13"
+          python-version: "3.15"
       - name: Build wheel and source distribution
         run: |
           python -m pip install --upgrade pip build
           python -m build
+      - name: Install the wheel in an isolated environment
+        run: |
+          python -m venv .venv-smoke
+          source .venv-smoke/bin/activate
+          python -m pip install --no-deps dist/*.whl
+          scape --help >/dev/null
+      - name: Smoke-test scene creation, recording, verification and export
+        run: |
+          source .venv-smoke/bin/activate
+          data_dir="$(mktemp -d)"
+          export_dir="$(mktemp -d)"
+          scape --data-dir "$data_dir" create-scene --scene-id ci-scene --title "CI smoke test"
+          scape --data-dir "$data_dir" add-evidence --scene-id ci-scene --item-id ci-marker --label "CI marker" --category marker --x 1 --y 2 --z 3 --metadata '{"source":"ci"}'
+          scape --data-dir "$data_dir" verify --scene-id ci-scene
+          scape --data-dir "$data_dir" reconstruct --scene-id ci-scene --output "$export_dir/scene.json"
+          python -c 'import json,sys; data=json.load(open(sys.argv[1], encoding="utf-8")); assert data["evidence_count"] == 1' "$export_dir/scene.json"

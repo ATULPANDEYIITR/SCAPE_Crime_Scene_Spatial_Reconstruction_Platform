@@ -68,3 +68,14 @@ def test_csv_import_rejects_invalid_utf8(tmp_path) -> None:
     source.write_bytes(b"item_id,label,category,x,y,z\nitem-1,\xff,marker,0,0,0\n")
     with pytest.raises(CsvImportError, match="valid UTF-8"):
         load_evidence_csv(source)
+
+
+def test_csv_import_rejects_duplicate_json_metadata_keys(tmp_path) -> None:
+    source = tmp_path / "duplicate-metadata.csv"
+    source.write_text(
+        "item_id,label,category,x,y,z,metadata\n"
+        'item-1,A,marker,0,0,0,"{""source"":""first"",""source"":""second""}"\n',
+        encoding="utf-8",
+    )
+    with pytest.raises(CsvImportError, match="duplicate JSON key"):
+        load_evidence_csv(source)

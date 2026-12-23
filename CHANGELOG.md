@@ -2,6 +2,19 @@
 
 All notable project changes are recorded here.
 
+## [0.2.1] - 2026-12-23
+
+### Security
+- Freeze metadata recursively after validation and return detached copies from evidence models.
+- Reject duplicate JSON keys consistently in CLI metadata, CSV metadata and stored scene files.
+- Limit metadata nesting and read scene files through a bounded, regular-file-only stream.
+- Reject non-regular scene paths and avoid following symbolic links where the platform supports no-follow file opens.
+
+### CI
+- Test Python 3.11 through 3.15.
+- Pin checkout and Python setup actions to verified immutable release commits.
+- Install and smoke-test the built wheel in an isolated environment.
+
 ## [0.2.0] - 2026-12-23
 
 ### Added
