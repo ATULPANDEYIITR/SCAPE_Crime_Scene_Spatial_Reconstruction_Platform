@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "scape-crime-scene-spatial-reconstruction"
+version = "0.1.0"
+description = "Local-first spatial documentation and geometric summaries for crime-scene evidence locations"
+readme = "README.md"
+requires-python = ">=3.11"
+authors = [{ name = "SCAPE contributors" }]
+dependencies = []
+
+[project.scripts]
+scape = "scape.cli:main"
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"

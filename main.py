@@ -1,10 +1,7 @@
-"""
-SCAPE_Crime_Scene_Spatial_Reconstruction_Platform
-"""
+"""Compatibility entry point for running SCAPE from a source checkout."""
 
-def main():
-    print("Project initialized successfully.")
+from scape.cli import main
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

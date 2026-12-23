@@ -1,1 +1,1 @@
-# Project dependencies
+# SCAPE runtime uses only the Python standard library.
