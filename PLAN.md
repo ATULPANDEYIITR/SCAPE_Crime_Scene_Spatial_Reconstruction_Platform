@@ -10,13 +10,14 @@
 - [x] Audit history is hash-linked and its reconstruction is checked against the persisted scene snapshot.
 - [x] JSON parsing rejects duplicate keys; audit records require valid structure, timestamps, sequences, event types and hashes.
 - [x] Scene file size, evidence count, CSV input and coordinate numeric ranges are bounded.
-- [x] CSV import validates the complete file before one atomic update.
-- [x] SVG plan views escape user text, include coordinate ticks and retain Z values in marker tooltips.
+- [x] CSV import validates the complete file before one atomic update and rejects duplicate item IDs.
+- [x] Batch persistence and audit replay construct the final scene once rather than copying a growing tuple for every point.
+- [x] SVG plan views escape untrusted text, remove XML-illegal control characters, include coordinate ticks and retain Z values in marker tooltips.
 - [x] JSON and SVG exports are atomic and refuse to overwrite existing paths.
-- [x] Unit and CLI tests cover geometry, CSV, SVG escaping, invalid input, batch atomicity, persistence, integrity and export safety.
+- [x] Tests cover geometry, CSV parsing, all-or-nothing imports, SVG escaping, persistence integrity, symbolic files, no-overwrite exports and a 1,000-point survey batch.
 - [x] README, architecture, evidence-handling and changelog documents describe the implemented workflows and limitations.
-- [x] Previous CI run 51228072806 passed Python 3.11, 3.12 and 3.13, Ruff, tests, compilation and package build for the 0.1.0 application.
-- [ ] CI for the 0.2.0 refinement commit has completed successfully.
+- [x] Previous baseline CI run 51228072806 passed Python 3.11, 3.12 and 3.13, Ruff, tests, bytecode compilation and package build for the 0.1.0 application.
+- [ ] CI for the 0.2.0 refinement commit b31295744751850af663c65e724b22afe082670f has completed successfully. Run 51230883976 was queued at the last check.
 - [ ] Backup and release tags have been pushed; the connected GitHub actions do not expose tag creation. The backup branch exists and points to the original commit.
 - [ ] Production deployment has been performed; no approved hosting or operational evidence environment is configured, and public hosting is inappropriate for sensitive scene data.
 
@@ -25,7 +26,7 @@
 1. **Inspect and preserve**: verify repository access, record the starting commit and create a backup checkpoint.
 2. **Core implementation**: build validated models, deterministic geometry, local persistence and the CLI.
 3. **Operations and governance**: add CI, configuration examples, security guidance, architecture and evidence-handling documentation.
-4. **Workflow refinement**: add bulk CSV ingestion, plan-view exports, safer file handling and stronger storage validation.
+4. **Workflow refinement**: add bulk CSV ingestion, plan-view exports, safer file handling and scalable batch processing.
 5. **Release readiness**: verify CI, clean-checkout setup and approved deployment controls before tagging a release.
 
 ## Design decisions
