@@ -3,10 +3,15 @@ import json
 from scape.cli import main
 
 
-def test_cli_scene_workflow(tmp_path, capsys) -> None:
+def _create_scene(tmp_path, capsys) -> list[str]:
     common = ["--data-dir", str(tmp_path)]
     assert main(common + ["create-scene", "--scene-id", "scene-1", "--title", "Test scene"]) == 0
     capsys.readouterr()
+    return common
+
+
+def test_cli_scene_workflow(tmp_path, capsys) -> None:
+    common = _create_scene(tmp_path, capsys)
     assert main(
         common
         + [
@@ -32,3 +37,55 @@ def test_cli_invalid_metadata_returns_error(tmp_path, capsys) -> None:
                  "--item-id", "item-1", "--label", "A", "--category", "marker",
                  "--x", "0", "--y", "0", "--z", "0", "--metadata", "[]"]) == 2
     assert "metadata must decode" in capsys.readouterr().err
+
+
+def test_cli_csv_import_then_svg_render(tmp_path, capsys) -> None:
+    common = _create_scene(tmp_path, capsys)
+    source = tmp_path / "survey.csv"
+    source.write_text(
+        "item_id,label,category,x,y,z\n"
+        "item-1,Marker A,marker,1,2,0.2\n"
+        "item-2,Marker B,marker,4,5,0.5\n",
+        encoding="utf-8",
+    )
+    assert main(common + ["import-csv", "--scene-id", "scene-1", "--input", str(source)]) == 0
+    imported = json.loads(capsys.readouterr().out)
+    assert imported["imported_count"] == 2
+    svg_path = tmp_path / "exports" / "scene.svg"
+    command = common + ["render-svg", "--scene-id", "scene-1", "--output", str(svg_path)]
+    assert main(command) == 0
+    rendered = json.loads(capsys.readouterr().out)
+    assert rendered["format"] == "svg"
+    svg = svg_path.read_text(encoding="utf-8")
+    assert "item-1" in svg and "item-2" in svg
+    assert "Z=0.2 m" in svg
+    assert main(command) == 2
+    assert "Refusing to overwrite" in capsys.readouterr().err
+    assert svg_path.read_text(encoding="utf-8") == svg
+
+
+def test_cli_csv_failure_does_not_partially_import(tmp_path, capsys) -> None:
+    common = _create_scene(tmp_path, capsys)
+    source = tmp_path / "invalid.csv"
+    source.write_text(
+        "item_id,label,category,x,y,z\n"
+        "item-1,Good,marker,1,2,3\n"
+        "item-2,Bad,marker,nan,2,3\n",
+        encoding="utf-8",
+    )
+    assert main(common + ["import-csv", "--scene-id", "scene-1", "--input", str(source)]) == 2
+    assert "Row 3" in capsys.readouterr().err
+    assert main(common + ["inspect", "--scene-id", "scene-1"]) == 0
+    scene = json.loads(capsys.readouterr().out)
+    assert scene["evidence"] == []
+
+
+def test_cli_exports_refuse_to_overwrite_existing_files(tmp_path, capsys) -> None:
+    common = _create_scene(tmp_path, capsys)
+    output = tmp_path / "export.json"
+    output.write_text("keep this file", encoding="utf-8")
+    assert main(
+        common + ["reconstruct", "--scene-id", "scene-1", "--output", str(output)]
+    ) == 2
+    assert "Refusing to overwrite" in capsys.readouterr().err
+    assert output.read_text(encoding="utf-8") == "keep this file"

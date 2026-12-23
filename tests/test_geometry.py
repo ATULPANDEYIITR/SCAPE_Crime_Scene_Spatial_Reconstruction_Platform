@@ -32,6 +32,13 @@ def test_coordinates_reject_non_numeric_values(value: object) -> None:
         Point3D(value, 0, 0)  # type: ignore[arg-type]
 
 
+def test_coordinates_reject_oversized_numbers() -> None:
+    with pytest.raises(ValueError, match="safety limit"):
+        Point3D(1_000_000_001, 0, 0)
+    with pytest.raises(ValueError, match="numeric range"):
+        Point3D(10**1000, 0, 0)
+
+
 def test_empty_centroid_is_rejected() -> None:
     with pytest.raises(ValueError, match="At least one point"):
         centroid([])
@@ -41,6 +48,7 @@ def test_reconstruction_handles_empty_scene() -> None:
     output = reconstruct(Scene(scene_id="scene-1", title="Test scene"))
     assert output["evidence_count"] == 0
     assert output["geometry"]["centroid"] is None  # type: ignore[index]
+    assert output["geometry"]["pairwise_distances_omitted"] is False  # type: ignore[index]
 
 
 def test_reconstruction_calculates_pairwise_distances() -> None:

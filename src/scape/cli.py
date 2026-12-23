@@ -9,9 +9,12 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
+from .csvio import load_evidence_csv
+from .fileio import write_new_text
 from .geometry import reconstruct
 from .models import EvidenceItem, Point3D, Scene
 from .repository import SceneRepository, StoreError
+from .visualization import render_plan_view
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -41,12 +44,24 @@ def _parser() -> argparse.ArgumentParser:
     evidence.add_argument("--description", default="")
     evidence.add_argument("--metadata", default="{}", help="JSON object containing non-sensitive notes")
 
+    csv_import = commands.add_parser(
+        "import-csv", help="validate and atomically import evidence locations from CSV"
+    )
+    csv_import.add_argument("--scene-id", required=True)
+    csv_import.add_argument("--input", required=True, help="path to a UTF-8 CSV survey file")
+
     inspect = commands.add_parser("inspect", help="print a scene and its evidence records")
     inspect.add_argument("--scene-id", required=True)
 
     summary = commands.add_parser("reconstruct", help="calculate a spatial summary")
     summary.add_argument("--scene-id", required=True)
     summary.add_argument("--output", help="optional JSON output path; stdout is used when omitted")
+
+    render = commands.add_parser("render-svg", help="export a top-down XY plan view as SVG")
+    render.add_argument("--scene-id", required=True)
+    render.add_argument("--output", required=True, help="new SVG output path; existing files are not overwritten")
+    render.add_argument("--width", type=int, default=1_200)
+    render.add_argument("--height", type=int, default=800)
 
     verify = commands.add_parser("verify", help="verify the scene audit hash chain")
     verify.add_argument("--scene-id", required=True)
@@ -77,20 +92,48 @@ def main(argv: Sequence[str] | None = None) -> int:
                 metadata=metadata,
             )
             updated = repository.add_evidence(args.scene_id, item)
-            result = {"recorded": True, "scene_id": updated.scene_id, "evidence_count": len(updated.evidence)}
+            result = {
+                "recorded": True,
+                "scene_id": updated.scene_id,
+                "evidence_count": len(updated.evidence),
+            }
+        elif args.command == "import-csv":
+            items = load_evidence_csv(args.input)
+            updated = repository.add_evidence_batch(args.scene_id, items)
+            result = {
+                "imported": True,
+                "scene_id": updated.scene_id,
+                "imported_count": len(items),
+                "evidence_count": len(updated.evidence),
+                "source": str(Path(args.input).expanduser()),
+            }
         elif args.command == "inspect":
             result = repository.load_scene(args.scene_id).to_dict()
         elif args.command == "reconstruct":
             result = reconstruct(repository.load_scene(args.scene_id))
             rendered = json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
             if args.output:
-                output_path = Path(args.output).expanduser()
-                output_path.parent.mkdir(parents=True, exist_ok=True)
-                output_path.write_text(rendered, encoding="utf-8")
-                result = {"exported": True, "path": str(output_path), "evidence_count": result["evidence_count"]}
+                output_path = write_new_text(args.output, rendered)
+                result = {
+                    "exported": True,
+                    "path": str(output_path),
+                    "evidence_count": result["evidence_count"],
+                }
             else:
                 sys.stdout.write(rendered)
                 return 0
+        elif args.command == "render-svg":
+            scene = repository.load_scene(args.scene_id)
+            svg = render_plan_view(scene, width=args.width, height=args.height)
+            output_path = write_new_text(args.output, svg)
+            result = {
+                "exported": True,
+                "format": "svg",
+                "view": "top-down XY",
+                "path": str(output_path),
+                "evidence_count": len(scene.evidence),
+                "note": "Z coordinates are included in marker tooltips; this is a plan-view projection.",
+            }
         elif args.command == "verify":
             result = repository.verify_integrity(args.scene_id)
         elif args.command == "list-scenes":
@@ -100,6 +143,6 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 2
         sys.stdout.write(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False) + "\n")
         return 0
-    except (OSError, json.JSONDecodeError, StoreError, TypeError, ValueError) as exc:
+    except (OSError, UnicodeError, StoreError, TypeError, ValueError) as exc:
         sys.stderr.write(f"error: {exc}\n")
         return 2

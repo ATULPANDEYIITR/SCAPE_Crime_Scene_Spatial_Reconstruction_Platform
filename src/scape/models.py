@@ -13,6 +13,8 @@ from typing import Any
 
 _ID_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
 MAX_METADATA_BYTES = 16_384
+MAX_SCENE_EVIDENCE_ITEMS = 10_000
+MAX_ABS_COORDINATE_M = 1_000_000_000.0
 
 
 def utc_now() -> str:
@@ -51,11 +53,20 @@ class Point3D:
             value = getattr(self, axis)
             if isinstance(value, bool) or not isinstance(value, (int, float)):
                 raise TypeError(f"Coordinate {axis} must be a number.")
-            if not math.isfinite(value):
+            try:
+                normalized = float(value)
+            except (OverflowError, ValueError) as exc:
+                raise ValueError(f"Coordinate {axis} is outside the supported numeric range.") from exc
+            if not math.isfinite(normalized):
                 raise ValueError(f"Coordinate {axis} must be finite.")
+            if abs(normalized) > MAX_ABS_COORDINATE_M:
+                raise ValueError(
+                    f"Coordinate {axis} exceeds the {MAX_ABS_COORDINATE_M:g} metre safety limit."
+                )
+            object.__setattr__(self, axis, normalized)
 
     def to_dict(self) -> dict[str, float]:
-        return {"x": float(self.x), "y": float(self.y), "z": float(self.z)}
+        return {"x": self.x, "y": self.y, "z": self.z}
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any]) -> Point3D:
@@ -157,6 +168,10 @@ class Scene:
             raise ValueError("coordinate_frame must be 'local-cartesian'.")
         _validate_timestamp(self.created_at, "created_at")
         evidence = tuple(self.evidence)
+        if len(evidence) > MAX_SCENE_EVIDENCE_ITEMS:
+            raise ValueError(
+                f"A scene cannot contain more than {MAX_SCENE_EVIDENCE_ITEMS} evidence items."
+            )
         if not all(isinstance(item, EvidenceItem) for item in evidence):
             raise ValueError("evidence must contain EvidenceItem instances only.")
         ids = [item.item_id for item in evidence]
@@ -165,6 +180,12 @@ class Scene:
         object.__setattr__(self, "evidence", evidence)
 
     def with_evidence(self, item: EvidenceItem) -> Scene:
+        if not isinstance(item, EvidenceItem):
+            raise TypeError("item must be an EvidenceItem instance.")
+        if len(self.evidence) >= MAX_SCENE_EVIDENCE_ITEMS:
+            raise ValueError(
+                f"A scene cannot contain more than {MAX_SCENE_EVIDENCE_ITEMS} evidence items."
+            )
         if any(existing.item_id == item.item_id for existing in self.evidence):
             raise ValueError(f"Evidence item {item.item_id!r} already exists in this scene.")
         return Scene(

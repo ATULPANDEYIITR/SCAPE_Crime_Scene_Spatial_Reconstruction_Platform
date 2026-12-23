@@ -2,25 +2,36 @@
 
 ## Design
 
-SCAPE is a local-first Python CLI. The runtime has no third-party dependencies and performs no network operations. It persists one JSON document per scene and emits deterministic geometric summaries from coordinates entered by an operator.
+SCAPE is a local-first Python CLI. The runtime has no third-party dependencies and performs no network operations. It persists one JSON document per scene and emits geometric summaries or SVG projections from coordinates entered by an operator.
 
 ## Components
 
-1. **Models** (src/scape/models.py) validate scene IDs, timestamps, finite 3D coordinates, units, evidence metadata and duplicate IDs.
+1. **Models** (src/scape/models.py) validate scene IDs, timezone-aware timestamps, bounded finite 3D coordinates, units, evidence metadata, scene size and duplicate IDs.
 2. **Geometry** (src/scape/geometry.py) calculates Euclidean distances, centroid, axis-aligned bounds, extents and bounded pairwise distances.
-3. **Repository** (src/scape/repository.py) stores versioned JSON documents, writes updates through a temporary file and atomic replacement, and verifies an event hash chain against the persisted scene snapshot.
-4. **CLI** (src/scape/cli.py) provides scene creation, evidence recording, inspection, reconstruction, integrity verification and scene listing.
+3. **Repository** (src/scape/repository.py) stores versioned JSON documents, rejects duplicate JSON keys and symbolic scene files, applies file-size limits, writes updates through temporary files and atomic replacement, and verifies the event chain against the persisted scene snapshot.
+4. **CSV ingestion** (src/scape/csvio.py) parses a documented UTF-8 survey format, validates every row and returns a complete batch before persistence.
+5. **Visualization** (src/scape/visualization.py) renders a self-contained SVG top-down XY projection with coordinate tick labels and Z values in marker tooltips.
+6. **File output** (src/scape/fileio.py) creates new export files atomically and refuses to overwrite an existing path.
+7. **CLI** (src/scape/cli.py) exposes scene creation, evidence entry, CSV import, inspection, reconstruction, SVG rendering, integrity verification and scene listing.
 
 ## Persistence format
 
-Each file contains schema_version, scene and audit_events. A scene is reconstructed from one SCENE_CREATED event and zero or more EVIDENCE_RECORDED events. Each event hash covers canonical JSON and the preceding event hash. On read, the repository validates the hash sequence, rebuilds the scene from events and compares the rebuilt scene with the stored snapshot.
+Each file contains schema_version, scene and audit_events. A scene is reconstructed from one SCENE_CREATED event and zero or more EVIDENCE_RECORDED events. Each event hash covers canonical JSON and the preceding event hash. On read, the repository validates exact event fields, sequence numbers, timezone-aware timestamps, event types, hash formats and links, then rebuilds the scene from events and compares it with the stored snapshot.
 
-Writes are atomic at the file level. The current repository is intended for a single operator process writing to a local directory; it does not implement multi-writer locking, network filesystem coordination, encryption, digital signatures, trusted timestamps or write-once retention.
+Writes are atomic at the file level. The repository is intended for one operator process writing to a local directory; it does not implement multi-writer locking or network filesystem coordination. Individual writes are atomic, but simultaneous writers can still lose one another's updates.
 
-## Geometry contract
+## Geometry and visualization contract
 
-Coordinates are finite numeric X/Y/Z values in metres in one named local Cartesian frame. SCAPE does not register coordinate systems, estimate a reference frame, calibrate instruments, calculate measurement uncertainty, process images, generate meshes or infer unobserved geometry. Pairwise-distance output is calculated only for scenes with at most 200 points; the centroid and bounds remain available above this limit.
+Coordinates are finite numeric X/Y/Z values in metres in one named local Cartesian frame and are bounded to ±1,000,000,000 metres for numerical stability. SCAPE does not register coordinate systems, estimate a reference frame, calibrate instruments, calculate measurement uncertainty, process images, generate meshes or infer unobserved geometry. Pairwise-distance output is calculated only for scenes with at most 200 points. The SVG is a top-down XY projection; it preserves Z as a marker tooltip but does not represent a true 3D scene or surveyed drawing.
+
+## Resource limits
+
+- Up to 10,000 evidence points per scene.
+- Up to 64 MiB per saved scene document.
+- Up to 20 MiB and 10,000 rows per CSV import.
+- Pairwise distance output only when a scene contains at most 200 points.
+- SVG width 480-4,000 pixels and height 360-3,000 pixels.
 
 ## Extension points
 
-A future, separately validated adapter may add surveyed-file import, instrument calibration metadata, coordinate transformations or a visualization layer. Those capabilities are not implied by the current CLI and should not be added without explicit data formats, validation rules and forensic review requirements.
+A future, separately validated adapter may add surveyed-file formats, instrument calibration metadata, coordinate transformations or a reviewed 3D viewer. Those capabilities are not implied by the current CLI and should not be added without explicit data formats, validation rules and forensic review requirements.

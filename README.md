@@ -8,93 +8,137 @@ SCAPE is a local-first Python command-line toolkit for recording surveyed eviden
 
 - Create named scenes in a local Cartesian coordinate frame measured in metres.
 - Record uniquely identified evidence-location points with descriptions and bounded JSON metadata.
-- Validate identifiers, timestamps, coordinate values and metadata before storage.
+- Import multiple surveyed locations from a strict CSV format. All rows are validated before one atomic scene update.
+- Generate a self-contained SVG top-down XY plan view, with numeric axes and Z-coordinate tooltips.
+- Validate identifiers, timezone-aware timestamps, coordinate values, metadata and scene size.
 - Calculate a 3D centroid, axis-aligned bounds, extents and pairwise distances for manageable scenes.
-- Export a machine-readable reconstruction summary as JSON.
-- Maintain an application event history with a SHA-256 hash link between events.
-- Verify the stored event chain and write scene files atomically with restrictive file permissions where supported.
+- Export machine-readable reconstruction summaries as JSON.
+- Maintain a SHA-256-linked application event history and verify its structure, chain and reconstructed scene snapshot.
+- Refuse to overwrite existing export files; write exports through temporary files and atomic creation.
 - Run offline after installation. No API key, cloud service, database server or external network connection is required.
 
 ## Requirements
 
 - Python 3.11 or newer.
 - Windows, macOS or Linux.
-- Optional development tools: pytest and Ruff (see `requirements-dev.txt`).
+- Optional development tools: pytest and Ruff (see requirements-dev.txt).
 
 ## Installation
 
 From the repository root:
 
-```bash
+~~~bash
 python -m pip install .
-```
+~~~
 
 For editable development installation:
 
-```bash
+~~~bash
 python -m pip install -e .
 python -m pip install -r requirements-dev.txt
-```
+~~~
 
-You can also run directly from a source checkout with `python main.py` or `python -m scape` after setting `PYTHONPATH=src` (PowerShell: `$env:PYTHONPATH = "src"`).
+You can also run directly from a source checkout with python main.py or python -m scape after setting PYTHONPATH=src (PowerShell: $env:PYTHONPATH = "src").
 
 ## Quick start
 
-The global `--data-dir` option goes before the subcommand. The default storage location is `./data/scenes`.
+The global --data-dir option goes before the subcommand. The default storage location is ./data/scenes.
 
-```bash
+~~~bash
 scape --data-dir ./data/scenes create-scene --scene-id scene-001 --title "Example scene"
 
 scape --data-dir ./data/scenes add-evidence --scene-id scene-001 --item-id marker-001 --label "Evidence marker 1" --category marker --x 1.25 --y 2.50 --z 0.10 --description "Training example only"
 
 scape --data-dir ./data/scenes inspect --scene-id scene-001
 scape --data-dir ./data/scenes reconstruct --scene-id scene-001 --output ./exports/scene-001.json
+scape --data-dir ./data/scenes render-svg --scene-id scene-001 --output ./exports/scene-001.svg
 scape --data-dir ./data/scenes verify --scene-id scene-001
 scape --data-dir ./data/scenes list-scenes
-```
+~~~
 
-Coordinates are local X, Y and Z values in metres. Establish and document the origin, axis orientation, measurement equipment, calibration, measurement uncertainty and operator procedure outside the application. SCAPE does not perform coordinate registration or convert coordinate systems.
+Coordinates are local X, Y and Z values in metres. Establish and document the origin, axis orientation, measurement equipment, calibration, measurement uncertainty and operator procedure outside the application. SCAPE does not perform coordinate registration or convert coordinate systems. Coordinates are limited to ±1,000,000,000 metres for numeric stability; this is a software safety limit, not a survey accuracy statement.
 
-The `--metadata` argument accepts a JSON object, for example `--metadata '{"source":"training","confidence_note":"not assessed"}'`. Do not put names, addresses, case identifiers or other sensitive information in metadata unless your agency has approved the storage location and handling process.
+The --metadata argument accepts a JSON object, for example --metadata '{"source":"training","confidence_note":"not assessed"}'. Do not put names, addresses, case identifiers or other sensitive information in metadata unless your agency has approved the storage location and handling process.
+
+## CSV survey import
+
+Use import-csv to add a batch of surveyed evidence locations:
+
+~~~bash
+scape --data-dir ./data/scenes import-csv --scene-id scene-001 --input ./survey/scene-001.csv
+~~~
+
+The CSV must be UTF-8 (a UTF-8 BOM is accepted). Header names are case-sensitive. Required columns are item_id,label,category,x,y,z. Optional columns are description,metadata,recorded_at. Unknown or duplicate columns are rejected. The metadata cell, when supplied, must be a JSON object. Coordinates are metres in the scene's existing local Cartesian frame.
+
+Example:
+
+~~~csv
+item_id,label,category,x,y,z,description,metadata
+marker-001,Marker 1,marker,1.25,2.50,0.10,Training sample,"{""source"":""survey""}"
+marker-002,Marker 2,marker,2.00,3.50,0.15,Training sample,"{""source"":""survey""}"
+~~~
+
+The importer validates the complete file before writing. Duplicate IDs, invalid numbers, invalid metadata, wrong column counts and unsupported columns reject the entire import. A valid batch is appended to the scene in one atomic file update. The input limit is 20 MB and 10,000 rows. Do not use a CSV file to bypass agency-approved measurement or evidence-recording procedures.
+
+## SVG plan view
+
+The render-svg command creates a self-contained SVG showing the supplied XY coordinates from above. Axis tick labels are in metres. Each marker's tooltip includes its item ID, label and X/Y/Z coordinates. The view is a visualization aid only; it is not a surveyed drawing, mesh, photo reconstruction or reconstruction of unmeasured geometry.
+
+SVG dimensions can be set with --width (480-4000) and --height (360-3000). Example:
+
+~~~bash
+scape --data-dir ./data/scenes render-svg --scene-id scene-001 --output ./exports/scene-001.svg --width 1600 --height 1000
+~~~
+
+The SVG escapes scene and evidence text before embedding it. Existing output paths are never overwritten. Select a new output path for each export.
 
 ## Commands
 
 | Command | Purpose |
 | --- | --- |
-| `create-scene` | Create an empty scene record. Existing scene IDs are not overwritten. |
-| `add-evidence` | Add a uniquely identified evidence-location point. |
-| `inspect` | Print the full scene record. |
-| `reconstruct` | Calculate spatial statistics and print JSON or write it to `--output`. |
-| `verify` | Check the scene's event hash chain. |
-| `list-scenes` | List locally stored scenes. |
+| create-scene | Create an empty scene record. Existing scene IDs are not overwritten. |
+| add-evidence | Add one uniquely identified evidence-location point. |
+| import-csv | Validate and atomically import a CSV batch. |
+| inspect | Print a scene and its evidence records. |
+| reconstruct | Calculate spatial statistics and print JSON or write it to --output. |
+| render-svg | Export a top-down XY plan view as SVG. |
+| verify | Check the stored event history and scene snapshot. |
+| list-scenes | List locally stored scenes. |
 
-Use `scape --help` and `scape COMMAND --help` for all arguments. A command returns exit code `0` on success and `2` for invalid input or storage errors.
+Use scape --help and scape COMMAND --help for all arguments. A command returns exit code 0 on success and 2 for invalid input or storage errors.
 
 ## Configuration
 
-Set `SCAPE_DATA_DIR` to change the default storage directory. The application reads this environment variable directly; it does not automatically load `.env` files.
+Set SCAPE_DATA_DIR to change the default storage directory. The application reads this environment variable directly; it does not automatically load .env files.
 
-Example `.env` template:
+Example .env template:
 
-```dotenv
+~~~dotenv
 SCAPE_DATA_DIR=./data/scenes
-```
+~~~
 
-The `.env.example` file is a reference template, not a required runtime dependency. Keep actual environment files and scene data out of version control.
+The .env.example file is a reference template, not a required runtime dependency. Keep actual environment files and scene data out of version control.
 
 ## Data model and output
 
-Each scene is stored in one `<scene-id>.json` file with a schema version, scene metadata, evidence points and an event history. Event hashes are calculated over canonical JSON and linked to the preceding event. On verification, SCAPE checks that the saved scene can be rebuilt from the hashed events. This detects accidental or unsophisticated edits to the event chain, but it is **not a digital signature, trusted timestamp, write-once archive or legal chain-of-custody system**. A person who can rewrite the entire local file can recalculate its hashes. Back up and preserve original records under your agency's approved evidence-management procedures.
+Each scene is stored in one scene-ID JSON file with a schema version, scene metadata, evidence points and an event history. Event hashes are calculated over canonical JSON and linked to the preceding event. On verification, SCAPE checks the event structure, hash chain and that the saved scene can be rebuilt from the recorded events. Duplicate JSON object keys are rejected rather than silently accepted.
 
-Reconstruction output contains the original point coordinates, point count, centroid, axis-aligned minimum and maximum bounds, extents, and pairwise distances when there are no more than 200 points. Pairwise distances are omitted above that threshold to prevent quadratic output growth. The application does not interpolate surfaces, generate meshes, reconstruct photographs, or infer unmeasured locations.
+The event history detects accidental or unsophisticated edits, but it is **not a digital signature, trusted timestamp, write-once archive or legal chain-of-custody system**. A person who can rewrite the entire local file can recalculate its hashes. Back up and preserve original records under your agency's approved evidence-management procedures.
+
+A scene can contain up to 10,000 evidence points and a scene file is limited to 64 MiB. Pairwise distances are only calculated for scenes with no more than 200 points to prevent quadratic output growth. Centroid and bounds remain available above this threshold. The application does not interpolate surfaces, generate meshes, reconstruct photographs, or infer unmeasured locations.
+
+Scene files are designed for one writer process at a time. Individual writes are atomic, but simultaneous writers are not coordinated and can overwrite one another's updates. Use a single operator process for each scene directory.
 
 ## Architecture
 
-- `src/scape/models.py`: validated scene, evidence and point models.
-- `src/scape/geometry.py`: deterministic 3D geometric calculations.
-- `src/scape/repository.py`: local JSON persistence, atomic writes and event-chain verification.
-- `src/scape/cli.py`: command parsing and JSON output.
-- `tests/`: model, geometry, persistence and CLI tests.
+- src/scape/models.py: validated scene, evidence and point models.
+- src/scape/geometry.py: deterministic 3D geometric calculations.
+- src/scape/repository.py: local JSON persistence, atomic writes, file bounds and event-chain verification.
+- src/scape/csvio.py: strict, all-or-nothing CSV parsing.
+- src/scape/visualization.py: escaped, dependency-free SVG plan view.
+- src/scape/fileio.py: atomic no-overwrite exports.
+- src/scape/cli.py: command parsing and JSON output.
+- tests/: model, geometry, CSV, SVG, persistence and CLI tests.
 
 The application deliberately has no network listener or hosted data plane. This keeps scene data local by default and avoids exposing sensitive location records through a public endpoint.
 
@@ -102,24 +146,26 @@ The application deliberately has no network listener or hosted data plane. This 
 
 Install the package on an agency-managed workstation or approved isolated environment using the Installation steps. Select a storage directory on an access-controlled, encrypted volume covered by the agency's backup and retention policy. Restrict access to the data directory, preserve original files, and export only to approved destinations. Test restore procedures before relying on backups. Do not deploy the tool as a public web service or put real case records into a public repository.
 
-A release artifact can be built with `python -m pip install build` followed by `python -m build`. Continuous integration runs tests, static checks and package builds on supported Python versions. No cloud deployment is configured because the application is intentionally local-first and the repository contains no approved hosting or evidence-data environment.
+A release artifact can be built with python -m pip install build followed by python -m build. Continuous integration runs tests, static checks and package builds on supported Python versions. No cloud deployment is configured because the application is intentionally local-first and the repository contains no approved hosting or evidence-data environment.
 
 ## Development and verification
 
-```bash
+~~~bash
 python -m pip install -e .
 python -m pip install -r requirements-dev.txt
 python -m pytest -q
 ruff check .
 python -m compileall -q src main.py tests
-```
+~~~
 
 ## Troubleshooting
 
-- **`scape` is not recognized:** reinstall with `python -m pip install .`, or use `python -m scape` from an editable installation.
+- **scape is not recognized:** reinstall with python -m pip install ., or use python -m scape from an editable installation.
 - **Scene already exists:** choose a new scene ID. SCAPE does not overwrite an existing scene on creation.
-- **Scene does not exist:** check `--data-dir` and the exact scene ID used when it was created.
-- **Invalid coordinate:** coordinates must be finite numeric values. Convert all measurements to metres before entry.
+- **Duplicate item ID:** choose a new item ID or correct the CSV. CSV imports are all-or-nothing.
+- **Existing export path:** choose a new JSON or SVG path. SCAPE deliberately refuses to overwrite exports.
+- **Scene does not exist:** check --data-dir and the exact scene ID used when it was created.
+- **Invalid coordinate:** coordinates must be finite numeric values within the documented numeric bound. Convert all measurements to metres before entry.
 - **Audit verification fails:** stop editing the file. Preserve a copy of the original data and follow your agency's incident and evidence-preservation procedure.
 - **Permission or disk errors:** use an approved writable data directory and check the storage volume's availability and capacity.
 

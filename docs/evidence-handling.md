@@ -2,16 +2,26 @@
 
 ## Before entering coordinates
 
-Establish the measurement origin, axis direction, units, survey method and applicable reference frame through the responsible agency procedure. Record instrument identification, calibration status, operator, date/time, uncertainty and measurement method in the approved case record. SCAPE currently stores the entered coordinates and optional notes; it does not verify those external facts.
+Establish the measurement origin, axis direction, units, survey method and applicable reference frame through the responsible agency procedure. Record instrument identification, calibration status, operator, date/time, uncertainty and measurement method in the approved case record. SCAPE stores supplied coordinates and optional notes; it does not verify those external facts.
+
+Coordinates are local Cartesian X/Y/Z values in metres and must fall within the application's numeric safety bound. Do not use this limit as a statement about measurement accuracy.
+
+## CSV import
+
+Bulk imports accept a narrow UTF-8 CSV structure with required item ID, label, category and X/Y/Z columns. Optional fields are description, JSON-object metadata and a timezone-aware recorded-at value. The importer rejects unknown columns, duplicate item IDs, invalid row widths, invalid values and unsupported metadata. It validates the entire file before persistence, then writes a valid batch in one atomic scene update. Use synthetic data during validation and avoid placing sensitive case details in a CSV unless the storage and handling process is approved.
 
 ## Data protection
 
-Scene IDs, labels, descriptions and metadata can reveal case details or sensitive locations. Use synthetic data in development and CI. Keep real records out of the repository and public exports. Select a storage volume approved for the applicable data classification, with access restrictions, encryption, backup and retention controls.
+Scene IDs, labels, descriptions, metadata and exported plan views can reveal case details or sensitive locations. Use synthetic data in development and CI. Keep real records out of the repository and public exports. Select a storage volume approved for the applicable data classification, with access restrictions, encryption, backup and retention controls. Exports are created with restrictive file permissions where supported and are not overwritten automatically.
 
 ## Integrity history
 
-SCAPE records creation and evidence-entry events and links their canonical JSON representations with SHA-256 hashes. On verification, it checks the chain and confirms that the scene snapshot can be rebuilt from those events. This can expose common accidental edits, but it is not proof of authorship or authenticity. An administrator with full file access can replace the events and recompute the chain. Preserve originals and use an independently controlled evidence-management system when a legal chain of custody or stronger immutability is required.
+SCAPE records creation and evidence-entry events and links their canonical JSON representations with SHA-256 hashes. On verification, it checks the event structure, sequence, hash chain and that the scene snapshot can be rebuilt from those events. This can expose common accidental edits, but it is not proof of authorship or authenticity. An administrator with full file access can replace the events and recompute the chain. Preserve originals and use an independently controlled evidence-management system when a legal chain of custody or stronger immutability is required.
+
+## Plan-view limitations
+
+The SVG export is a top-down XY projection of entered coordinates. Z is shown in marker tooltips. It does not create a 3D mesh, infer surfaces, reconstruct photographs or establish measurements that were not supplied. Verify the coordinate frame, scale and original survey record independently.
 
 ## Review before operational use
 
-Use a controlled validation dataset with known coordinates and expected outputs. Have calculations, units, edge cases, backup/restore, access controls and operating procedures independently reviewed. Do not treat SCAPE output as a finding about a person, event, evidence authenticity or legal fact.
+Use a controlled validation dataset with known coordinates and expected outputs. Have calculations, units, edge cases, import procedures, output scale, backup/restore, access controls and operating procedures independently reviewed. Do not treat SCAPE output as a finding about a person, event, evidence authenticity or legal fact.

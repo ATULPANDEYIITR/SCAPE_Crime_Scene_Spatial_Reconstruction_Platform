@@ -2,6 +2,19 @@
 
 All notable project changes are recorded here.
 
+## [0.2.0] - 2026-12-23
+
+### Added
+- Strict CSV import for surveyed evidence locations, with full-file validation and one atomic persistence update.
+- Self-contained SVG top-down XY plan views with coordinate ticks and Z-value marker tooltips.
+- Atomic JSON/SVG exports that refuse to overwrite existing files.
+
+### Improved
+- Coordinate numeric range and scene evidence-count limits.
+- Scene-document size limits, duplicate JSON-key rejection, symbolic-file checks and stricter audit event validation.
+- Geometry output consistency for empty scenes.
+- Expanded tests for CSV parsing, all-or-nothing imports, SVG escaping, export safety and malformed storage documents.
+
 ## [0.1.0] - 2026-12-23
 
 ### Added

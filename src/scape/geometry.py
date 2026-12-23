@@ -48,7 +48,12 @@ def reconstruct(scene: Scene) -> dict[str, object]:
     points = tuple(item.position for item in scene.evidence)
     geometry: dict[str, object]
     if not points:
-        geometry = {"centroid": None, "bounds": None, "pairwise_distances": []}
+        geometry = {
+            "centroid": None,
+            "bounds": None,
+            "pairwise_distances": [],
+            "pairwise_distances_omitted": False,
+        }
     else:
         pairs: list[dict[str, object]] = []
         if len(points) <= MAX_PAIRWISE_POINTS:

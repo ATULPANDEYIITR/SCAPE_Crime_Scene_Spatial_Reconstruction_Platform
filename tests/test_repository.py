@@ -69,3 +69,44 @@ def test_scene_snapshot_must_match_audit_history(tmp_path) -> None:
     path.write_text(json.dumps(document), encoding="utf-8")
     with pytest.raises(StoreError, match="does not match its audit history"):
         repository.verify_integrity("scene-1")
+
+
+def test_batch_import_is_one_atomic_audit_update(tmp_path) -> None:
+    repository = SceneRepository(tmp_path)
+    repository.create_scene(Scene("scene-1", "Test scene"))
+    items = (_item("item-1"), _item("item-2"))
+    updated = repository.add_evidence_batch("scene-1", items)
+    assert len(updated.evidence) == 2
+    assert repository.verify_integrity("scene-1")["event_count"] == 3
+
+
+def test_batch_import_rejects_duplicates_without_partial_write(tmp_path) -> None:
+    repository = SceneRepository(tmp_path)
+    repository.create_scene(Scene("scene-1", "Test scene"))
+    repository.add_evidence("scene-1", _item("item-1"))
+    with pytest.raises(StoreError, match="already exists"):
+        repository.add_evidence_batch("scene-1", (_item("item-2"), _item("item-1")))
+    loaded = repository.load_scene("scene-1")
+    assert [item.item_id for item in loaded.evidence] == ["item-1"]
+    assert repository.verify_integrity("scene-1")["event_count"] == 2
+
+
+def test_duplicate_json_keys_are_rejected(tmp_path) -> None:
+    repository = SceneRepository(tmp_path)
+    path = tmp_path / "scene-1.json"
+    path.write_text('{"schema_version":1,"schema_version":1}', encoding="utf-8")
+    with pytest.raises(StoreError, match="Duplicate JSON key"):
+        repository.verify_integrity("scene-1")
+
+
+def test_symbolic_scene_file_is_rejected(tmp_path) -> None:
+    repository = SceneRepository(tmp_path)
+    actual = tmp_path / "actual.json"
+    actual.write_text("{}", encoding="utf-8")
+    link = tmp_path / "scene-1.json"
+    try:
+        link.symlink_to(actual)
+    except (OSError, NotImplementedError):
+        pytest.skip("Symbolic links are not available on this platform.")
+    with pytest.raises(StoreError, match="symbolic links"):
+        repository.load_scene("scene-1")
