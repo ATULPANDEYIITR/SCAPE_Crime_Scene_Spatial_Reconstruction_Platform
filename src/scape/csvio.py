@@ -40,7 +40,10 @@ def load_evidence_csv(path: str | Path) -> tuple[EvidenceItem, ...]:
 
     with stream:
         reader = csv.DictReader(stream, strict=True)
-        headers = reader.fieldnames
+        try:
+            headers = reader.fieldnames
+        except UnicodeError as exc:
+            raise CsvImportError("CSV input must be valid UTF-8 text.") from exc
         if not headers:
             raise CsvImportError("CSV file must contain a header row.")
         if len(headers) != len(set(headers)):

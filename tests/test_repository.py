@@ -127,3 +127,12 @@ def test_batch_import_replays_large_survey_without_losing_records(tmp_path) -> N
     updated = repository.add_evidence_batch("scene-1", items)
     assert len(updated.evidence) == 1_000
     assert repository.verify_integrity("scene-1")["event_count"] == 1_001
+
+
+def test_batch_import_rejects_duplicate_ids_within_the_batch(tmp_path) -> None:
+    repository = SceneRepository(tmp_path)
+    repository.create_scene(Scene("scene-1", "Test scene"))
+    with pytest.raises(StoreError, match="already exists"):
+        repository.add_evidence_batch("scene-1", (_item("item-1"), _item("item-1")))
+    assert repository.load_scene("scene-1").evidence == ()
+    assert repository.verify_integrity("scene-1")["event_count"] == 1

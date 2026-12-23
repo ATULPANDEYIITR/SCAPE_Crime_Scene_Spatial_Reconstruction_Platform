@@ -258,6 +258,14 @@ class SceneRepository:
         document = self._read_document(scene_id)
         try:
             current_scene = Scene.from_dict(document["scene"])
+            existing_ids = {item.item_id for item in current_scene.evidence}
+            batch_ids: set[str] = set()
+            for item in batch:
+                if item.item_id in existing_ids or item.item_id in batch_ids:
+                    raise StoreError(
+                        f"Evidence item {item.item_id!r} already exists in this scene."
+                    )
+                batch_ids.add(item.item_id)
             updated = Scene(
                 scene_id=current_scene.scene_id,
                 title=current_scene.title,
