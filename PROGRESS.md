@@ -4,35 +4,52 @@ Updated: 2026-12-23
 
 ## Completed
 
-- Repository access verified through the connected GitHub account: admin and push permissions on the default branch main.
-- Original default-branch commit: 12f5a4446498f6fa9d3b4b900d871dd0bf3e3122 (Initialize project structure).
-- Created backup-before-agent branch from the original main commit as a non-destructive checkpoint. Verified that branch still points to the original commit.
-- Inspected all tracked source and test files, commit history, issues and pull requests. The starter contained a print-only main.py, no runtime dependencies, one placeholder test (assert True), and no CI workflow or substantive README.
-- Published core implementation commit 8b0aeeb1be498b1bdae71ae050a726cf4b495fc7 to main: validated models, CLI, 3D geometric summaries, local JSON persistence, atomic writes and hash-linked event history.
-- Published operational safeguards commit 42a02d40020946090531da362561c685777c864b: CI workflow, security guidance, architecture and data-handling docs, .env.example, updated .gitignore, PLAN.md and CHANGELOG.md.
-- Replaced the placeholder test and added coverage for geometry, empty scenes, coordinate validation, duplicate records, persistence, event tampering, snapshot mismatch, path traversal and the CLI workflow.
-- Local verification in the execution container: python -m compileall -q src main.py tests passed; python -m pytest -q passed (20 tests); editable installation and wheel build passed; fresh isolated wheel installation and create/record/verify/export smoke test passed.
-- Verified final main branch head: 42a02d40020946090531da362561c685777c864b. The CI workflow is registered and active. GitHub reports main as unprotected.
+- Verified connected GitHub access: admin and push permissions on the public repository and default branch main.
+- Original main commit: 12f5a4446498f6fa9d3b4b900d871dd0bf3e3122.
+- Created and verified backup-before-agent branch at the original commit. The branch is a non-destructive checkpoint.
+- Inspected the original README, code, tests, requirements, tree, commit history, issues and pull requests. The project was a scaffold: print-only entry point, placeholder test, no dependencies, no CI and no substantive documentation.
+- Implemented the SCAPE Python CLI and package: validated 3D scene/evidence models, coordinate checks, local JSON storage, atomic scene writes, SHA-256 linked application event history, event replay/snapshot verification, geometry summaries and JSON exports.
+- Added commands to create scenes, add evidence locations, inspect scenes, reconstruct spatial summaries, verify integrity and list scenes.
+- Geometry includes 3D centroid, axis-aligned bounds/extents and pairwise distances for up to 200 points.
+- Replaced the placeholder test with unit and CLI tests covering coordinates, geometry, empty scenes, large-scene limits, duplicate records, path traversal, persistence and tamper detection.
+- Added package metadata, Python 3.11-3.13 CI matrix, package build workflow, .env.example, secure ignore rules, README, SECURITY.md, architecture/data-handling docs, PLAN.md and CHANGELOG.md.
+- Added Ruff-driven typing and import-order corrections after reading GitHub Actions logs. The lint gate was retained.
+- Local verification after the final source changes: python -m compileall -q src main.py tests passed; python -m pytest -q passed (22 tests); git diff --check passed; secret-pattern scan found no matching credentials.
+- Built a wheel, installed it in a clean isolated virtual environment and completed create, evidence-record, verify and JSON-export smoke tests.
+- Published source and operational documentation directly to main using fast-forward ref updates only. No force push or history rewrite was performed.
+- Latest source commit: f3fa6d136d8a52c90b111ea06afa209bca584658.
+- Verified main is unprotected and the CI workflow is registered and active.
 
-## Decisions
+## Important commits
 
-- Keep the application local-first and CLI-based because the project handles spatial evidence records and no approved hosted environment or UI requirements are present.
-- Use standard-library runtime code, local JSON files and metres in a local Cartesian coordinate frame.
-- Do not claim forensic validation, evidence authenticity, legal chain of custody, trusted timestamps or a secure digital signature.
-- Store no real case data in the repository or CI.
+- 8b0aeeb1be498b1bdae71ae050a726cf4b495fc7 - feat: implement local crime-scene spatial reconstruction
+- 42a02d40020946090531da362561c685777c864b - ci: add verification pipeline and operational safeguards
+- 7277ee16e3dea5052c8debe95041b0feaa03d374 - fix: resolve strict lint findings and clarify model type errors
+- 4deae0651c62979e40f9eeaf6e2c6f2a030d4565 - style: modernize mapping import
+- f3fa6d136d8a52c90b111ea06afa209bca584658 - style: align imports with Ruff ordering
+
+A verification follow-up commit, 6d6b88deb6b4e2b3423b59cf66c22a4b8b094350, contained no file changes. It is retained; no history rewriting was used.
+
+## Decisions and boundaries
+
+- Keep the application local-first and CLI-based because it records sensitive spatial evidence information and no approved hosted environment or interface requirement exists.
+- Use the Python standard library at runtime, metres and a local Cartesian frame.
+- The hash-linked audit history is tamper-evident, not signed, immutable, trusted-time stamped or a legal chain-of-custody system.
+- No real case data was added. No public API, external database or cloud upload service was introduced.
+
+## Verification status
+
+- Local compile: passed.
+- Local tests: passed, 22 tests.
+- Local wheel build and isolated install: passed.
+- Local end-to-end CLI smoke test: passed.
+- GitHub Actions package build: passed in runs 4 and 5.
+- Earlier GitHub Actions matrix runs failed at Ruff. The reported issues were resolved with source import/type updates. The most recent CI run, run #6 (51228072806) for source commit f3fa6d136d8a52c90b111ea06afa209bca584658, was queued at the last check. Its matrix and build results are not yet available; full CI success is not claimed.
+- Direct fresh clone from this execution environment was unavailable because it could not resolve github.com. GitHub Actions successfully checked out the repository to run the workflow.
 
 ## Pending / blocked
 
-- GitHub's connected actions do not provide a create-tag operation. The backup branch exists, but the requested backup-before-agent tag is not created.
-- The execution container cannot resolve github.com, so a fresh clone is unavailable. Repository commits were published through the GitHub Git-data API with expected-head checks and no force updates.
-- The Actions runs endpoint returned zero workflow runs after the final push. The workflow is active, but no CI execution result is available and CI success is not claimed.
-- Ruff is declared in development requirements and CI, but could not be installed locally because package-index DNS is unavailable. Compilation and tests passed locally.
-- No hosting target or deployment credential is configured. No live URL is claimed; local deployment is documented.
-- A release tag remains blocked by missing tag-creation capability and pending GitHub CI verification.
-
-## Next steps
-
-1. Enable or trigger the repository CI workflow through an authorized GitHub Actions mechanism, then inspect all matrix and build jobs.
-2. Perform a fresh clone and verify setup from README when network access is available.
-3. Create the requested backup tag and a release tag when tag creation is available and CI passes.
-4. Complete agency-controlled validation and security review before operational use.
+- The GitHub connector exposes no tag-creation operation. The backup branch exists, but the requested backup-before-agent tag and a release tag were not created.
+- No approved hosting target or deployment credential is configured. SCAPE stores potentially sensitive investigative location data locally; no public deployment was attempted and no live URL is claimed.
+- Await CI run #6 and inspect all Python matrix and build jobs before calling the repository fully verified.
+- Operational or evidentiary use still requires independent agency validation, calibrated survey procedures, access/backup controls and legal/procedural review.
