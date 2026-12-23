@@ -20,9 +20,15 @@ def test_centroid_and_bounds() -> None:
     }
 
 
-@pytest.mark.parametrize("value", [float("nan"), float("inf"), -float("inf"), True])
-def test_coordinates_reject_non_finite_or_boolean_values(value: object) -> None:
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), -float("inf")])
+def test_coordinates_reject_non_finite_values(value: float) -> None:
     with pytest.raises(ValueError):
+        Point3D(value, 0, 0)
+
+
+@pytest.mark.parametrize("value", [True, "1", None])
+def test_coordinates_reject_non_numeric_values(value: object) -> None:
+    with pytest.raises(TypeError):
         Point3D(value, 0, 0)  # type: ignore[arg-type]
 
 

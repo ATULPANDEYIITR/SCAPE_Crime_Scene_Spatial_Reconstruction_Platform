@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 from itertools import combinations
+from collections.abc import Iterable
 from math import dist, fsum
-from typing import Iterable
 
 from .models import Point3D, Scene
 

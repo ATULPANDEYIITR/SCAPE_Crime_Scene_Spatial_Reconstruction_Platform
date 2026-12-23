@@ -6,8 +6,8 @@ import argparse
 import json
 import os
 import sys
+from collections.abc import Sequence
 from pathlib import Path
-from typing import Sequence
 
 from .geometry import reconstruct
 from .models import EvidenceItem, Point3D, Scene

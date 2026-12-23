@@ -7,7 +7,7 @@ import json
 import math
 import re
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any, Mapping
 
 _ID_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
@@ -16,7 +16,7 @@ MAX_METADATA_BYTES = 16_384
 
 def utc_now() -> str:
     """Return an ISO-8601 UTC timestamp."""
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 def _validate_id(value: str, field_name: str) -> None:
@@ -30,7 +30,7 @@ def _validate_timestamp(value: str, field_name: str) -> None:
     if not isinstance(value, str) or not value.strip():
         raise ValueError(f"{field_name} must be a timezone-aware ISO-8601 timestamp.")
     try:
-        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        parsed = datetime.fromisoformat(value)
     except ValueError as exc:
         raise ValueError(f"{field_name} must be a valid ISO-8601 timestamp.") from exc
     if parsed.tzinfo is None or parsed.utcoffset() is None:
@@ -49,7 +49,7 @@ class Point3D:
         for axis in ("x", "y", "z"):
             value = getattr(self, axis)
             if isinstance(value, bool) or not isinstance(value, (int, float)):
-                raise ValueError(f"Coordinate {axis} must be a number.")
+                raise TypeError(f"Coordinate {axis} must be a number.")
             if not math.isfinite(value):
                 raise ValueError(f"Coordinate {axis} must be finite.")
 
@@ -59,7 +59,7 @@ class Point3D:
     @classmethod
     def from_dict(cls, data: Mapping[str, Any]) -> Point3D:
         if not isinstance(data, Mapping):
-            raise ValueError("Position must be an object containing x, y and z.")
+            raise TypeError("Position must be an object containing x, y and z.")
         try:
             return cls(x=data["x"], y=data["y"], z=data["z"])
         except KeyError as exc:
@@ -92,9 +92,9 @@ class EvidenceItem:
             if len(value) > limit:
                 raise ValueError(f"{name} must be at most {limit} characters.")
         if not isinstance(self.position, Point3D):
-            raise ValueError("position must be a Point3D instance.")
+            raise TypeError("position must be a Point3D instance.")
         if not isinstance(self.metadata, Mapping):
-            raise ValueError("metadata must be a JSON object.")
+            raise TypeError("metadata must be a JSON object.")
         try:
             encoded = json.dumps(
                 dict(self.metadata), ensure_ascii=False, allow_nan=False, separators=(",", ":")
@@ -120,7 +120,7 @@ class EvidenceItem:
     @classmethod
     def from_dict(cls, data: Mapping[str, Any]) -> EvidenceItem:
         if not isinstance(data, Mapping):
-            raise ValueError("Evidence item must be an object.")
+            raise TypeError("Evidence item must be an object.")
         try:
             return cls(
                 item_id=data["item_id"],
@@ -188,7 +188,7 @@ class Scene:
     @classmethod
     def from_dict(cls, data: Mapping[str, Any]) -> Scene:
         if not isinstance(data, Mapping):
-            raise ValueError("Scene must be an object.")
+            raise TypeError("Scene must be an object.")
         try:
             return cls(
                 scene_id=data["scene_id"],
