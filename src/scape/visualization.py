@@ -105,30 +105,22 @@ def render_plan_view(scene: Scene, *, width: int = 1_200, height: int = 800) -> 
         x_value = minimum_x + span_x * index / 5
         y_value = maximum_y - span_y * index / 5
         elements.append(
-            (
-                f'<line x1="{gx:.2f}" y1="{origin_y:.2f}" x2="{gx:.2f}" '
-                f'y2="{origin_y+content_height:.2f}" stroke="#e2e8f0" stroke-width="1"/>'
-            )
+            f'<line x1="{gx:.2f}" y1="{origin_y:.2f}" x2="{gx:.2f}" '
+            f'y2="{origin_y+content_height:.2f}" stroke="#e2e8f0" stroke-width="1"/>'
         )
         elements.append(
-            (
-                f'<line x1="{origin_x:.2f}" y1="{gy:.2f}" '
-                f'x2="{origin_x+content_width:.2f}" y2="{gy:.2f}" '
-                'stroke="#e2e8f0" stroke-width="1"/>'
-            )
+            f'<line x1="{origin_x:.2f}" y1="{gy:.2f}" '
+            f'x2="{origin_x+content_width:.2f}" y2="{gy:.2f}" '
+            'stroke="#e2e8f0" stroke-width="1"/>'
         )
         elements.append(
-            (
-                f'<text x="{gx:.2f}" y="{origin_y+content_height+16:.2f}" '
-                f'text-anchor="middle" font-family="sans-serif" font-size="9" '
-                f'fill="#64748b">{x_value:.3g}</text>'
-            )
+            f'<text x="{gx:.2f}" y="{origin_y+content_height+16:.2f}" '
+            f'text-anchor="middle" font-family="sans-serif" font-size="9" '
+            f'fill="#64748b">{x_value:.3g}</text>'
         )
         elements.append(
-            (
-                f'<text x="{origin_x-8:.2f}" y="{gy+3:.2f}" text-anchor="end" '
-                f'font-family="sans-serif" font-size="9" fill="#64748b">{y_value:.3g}</text>'
-            )
+            f'<text x="{origin_x-8:.2f}" y="{gy+3:.2f}" text-anchor="end" '
+            f'font-family="sans-serif" font-size="9" fill="#64748b">{y_value:.3g}</text>'
         )
     elements.extend(
         [
@@ -152,14 +144,12 @@ def render_plan_view(scene: Scene, *, width: int = 1_200, height: int = 800) -> 
         )
         label = _xml_escape(item.item_id)
         elements.append(
-            (
-                f'<g class="evidence-point" data-item="{label}">'
-                f'<title>{title}</title>'
-                f'<circle cx="{x:.2f}" cy="{y:.2f}" r="7" fill="#b91c1c" '
-                'stroke="#ffffff" stroke-width="2"/>'
-                f'<text x="{x+10:.2f}" y="{y-10:.2f}" font-family="sans-serif" '
-                f'font-size="11" fill="#0f172a">{label}</text></g>'
-            )
+            f'<g class="evidence-point" data-item="{label}">'
+            f'<title>{title}</title>'
+            f'<circle cx="{x:.2f}" cy="{y:.2f}" r="7" fill="#b91c1c" '
+            'stroke="#ffffff" stroke-width="2"/>'
+            f'<text x="{x+10:.2f}" y="{y-10:.2f}" font-family="sans-serif" '
+            f'font-size="11" fill="#0f172a">{label}</text></g>'
         )
 
     elements.extend(
