@@ -16,8 +16,8 @@
 - [x] JSON and SVG exports are atomic and refuse to overwrite existing paths.
 - [x] Tests cover geometry, CSV parsing, all-or-nothing imports, SVG escaping, persistence integrity, symbolic files, no-overwrite exports and a 1,000-point survey batch.
 - [x] README, architecture, evidence-handling and changelog documents describe the implemented workflows and limitations.
-- [x] Previous baseline CI run 51228072806 passed Python 3.11, 3.12 and 3.13, Ruff, tests, bytecode compilation and package build for the 0.1.0 application.
-- [ ] CI for the 0.2.0 refinement commit b31295744751850af663c65e724b22afe082670f has completed successfully. Run 51230883976 was queued at the last check.
+- [x] GitHub Actions run 51231323880 passed for source commit c934ae21198b5187a90892aba60788df81a7b05d: Python 3.11, 3.12 and 3.13 each passed Ruff, 46 tests and bytecode compilation; package wheel and source distribution build passed.
+- [x] A clean GitHub Actions checkout installed the project and completed the full verification workflow.
 - [ ] Backup and release tags have been pushed; the connected GitHub actions do not expose tag creation. The backup branch exists and points to the original commit.
 - [ ] Production deployment has been performed; no approved hosting or operational evidence environment is configured, and public hosting is inappropriate for sensitive scene data.
 
