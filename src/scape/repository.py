@@ -12,7 +12,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from .models import MAX_SCENE_EVIDENCE_ITEMS, EvidenceItem, Scene, utc_now
+from .models import EvidenceItem, Scene, utc_now
 
 _ZERO_HASH = "0" * 64
 _HASH_PATTERN = re.compile(r"^[0-9a-f]{64}$")
