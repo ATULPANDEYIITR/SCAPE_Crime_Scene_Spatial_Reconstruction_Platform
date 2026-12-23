@@ -12,6 +12,7 @@ Thumbs.db
 # Environment files
 .env
 .env.*
+!.env.example
 
 # Python
 .venv/
@@ -29,3 +30,8 @@ build/
 
 # Jupyter
 .ipynb_checkpoints/
+
+# Local scene records and exports (may contain sensitive information)
+/data/
+/exports/
+*.scene.json
