@@ -110,3 +110,20 @@ def test_symbolic_scene_file_is_rejected(tmp_path) -> None:
         pytest.skip("Symbolic links are not available on this platform.")
     with pytest.raises(StoreError, match="symbolic links"):
         repository.load_scene("scene-1")
+
+
+def test_batch_import_replays_large_survey_without_losing_records(tmp_path) -> None:
+    repository = SceneRepository(tmp_path)
+    repository.create_scene(Scene("scene-1", "Large survey"))
+    items = tuple(
+        EvidenceItem(
+            f"item-{index}",
+            f"Marker {index}",
+            "marker",
+            Point3D(float(index), float(index % 10), 0.0),
+        )
+        for index in range(1_000)
+    )
+    updated = repository.add_evidence_batch("scene-1", items)
+    assert len(updated.evidence) == 1_000
+    assert repository.verify_integrity("scene-1")["event_count"] == 1_001

@@ -12,7 +12,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from .models import EvidenceItem, Scene, utc_now
+from .models import MAX_SCENE_EVIDENCE_ITEMS, EvidenceItem, Scene, utc_now
 
 _ZERO_HASH = "0" * 64
 _HASH_PATTERN = re.compile(r"^[0-9a-f]{64}$")
@@ -128,11 +128,19 @@ class SceneRepository:
 
         # Rebuild the complete scene from hashed events and compare it with the saved snapshot.
         try:
-            rebuilt = Scene.from_dict(events[0]["payload"]["scene"])
-            for event in events[1:]:
-                rebuilt = rebuilt.with_evidence(
-                    EvidenceItem.from_dict(event["payload"]["evidence"])
-                )
+            initial_scene = Scene.from_dict(events[0]["payload"]["scene"])
+            recorded_items = tuple(
+                EvidenceItem.from_dict(event["payload"]["evidence"])
+                for event in events[1:]
+            )
+            rebuilt = Scene(
+                scene_id=initial_scene.scene_id,
+                title=initial_scene.title,
+                created_at=initial_scene.created_at,
+                units=initial_scene.units,
+                coordinate_frame=initial_scene.coordinate_frame,
+                evidence=initial_scene.evidence + recorded_items,
+            )
             if _canonical_json(rebuilt.to_dict()) != _canonical_json(dict(stored_scene)):
                 raise StoreError("Stored scene does not match its audit history.")
         except StoreError:
@@ -249,9 +257,15 @@ class SceneRepository:
 
         document = self._read_document(scene_id)
         try:
-            updated = Scene.from_dict(document["scene"])
-            for item in batch:
-                updated = updated.with_evidence(item)
+            current_scene = Scene.from_dict(document["scene"])
+            updated = Scene(
+                scene_id=current_scene.scene_id,
+                title=current_scene.title,
+                created_at=current_scene.created_at,
+                units=current_scene.units,
+                coordinate_frame=current_scene.coordinate_frame,
+                evidence=current_scene.evidence + batch,
+            )
         except (TypeError, ValueError) as exc:
             raise StoreError(str(exc)) from exc
 
