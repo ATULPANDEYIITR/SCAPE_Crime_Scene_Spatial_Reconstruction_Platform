@@ -9,6 +9,14 @@ import sys
 from collections.abc import Sequence
 from typing import Any
 
+from .csvio import dump_evidence_csv, load_evidence_csv
+from .fileio import write_new_text
+from .geometry import reconstruct
+from .models import EvidenceItem, Point3D, Scene
+from .repository import SceneRepository
+from .strictjson import loads_json_object
+from .visualization import render_plan_view
+
 try:
     import tkinter as tk
     from tkinter import filedialog, messagebox, ttk
@@ -20,14 +28,6 @@ except ImportError as exc:  # Tk is optional and may be omitted from some Python
     _TK_IMPORT_ERROR: ImportError | None = exc
 else:
     _TK_IMPORT_ERROR = None
-
-from .csvio import dump_evidence_csv, load_evidence_csv
-from .fileio import write_new_text
-from .geometry import reconstruct
-from .models import EvidenceItem, Point3D, Scene
-from .repository import SceneRepository
-from .strictjson import loads_json_object
-from .visualization import render_plan_view
 
 
 class ScapeDesktop:

@@ -2,12 +2,12 @@ from __future__ import annotations
 
 import pytest
 
-pytest.importorskip("tkinter")
-
 from scape.desktop import main
 
 
 def test_desktop_check_does_not_open_a_window(capsys) -> None:
+    if main.__globals__["tk"] is None:
+        pytest.skip("Tkinter desktop support is not installed in this Python environment.")
     assert main(["--check"]) == 0
     assert "Tkinter desktop support is available" in capsys.readouterr().out
 
