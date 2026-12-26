@@ -8,10 +8,10 @@ Updated: 2026-12-26
 - Desktop supports scene creation/selection, evidence entry, an evidence table, scene summary, centroid/bounds and a top-down XY projection.
 - Desktop provides CSV import/export, integrity verification, JSON summary export, SVG export and native backup/restore actions.
 - Added the scape-desktop package entry point and Windows run-desktop.ps1 wrapper.
-- Added a headless desktop runtime check and Windows CI validation of the Tkinter entry point.
+- Added a hidden-window desktop functional self-test that creates a synthetic scene, adds a marker, checks the evidence table and verifies a backup/restore event-chain hash.
 - CLI remains usable without Tkinter. Desktop support requires a Python build that includes Tcl/Tk.
 - Updated README, deployment and architecture documentation for the optional desktop workspace.
-- Version 0.4.0 CI validation is pending for the current branch head.
+- Version 0.4.0 CI validation is pending for the current branch head. The Windows job runs the desktop self-test in addition to the CLI recovery smoke test.
 
 ## Previous completed version 0.3.0
 

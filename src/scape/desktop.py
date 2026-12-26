@@ -6,7 +6,9 @@ import argparse
 import json
 import os
 import sys
+import tempfile
 from collections.abc import Sequence
+from pathlib import Path
 from typing import Any
 
 from .csvio import dump_evidence_csv, load_evidence_csv
@@ -555,6 +557,57 @@ class ScapeDesktop:
             self._show_error(exc)
 
 
+def _run_desktop_self_test() -> int:
+    """Exercise the desktop widgets and repository using only temporary synthetic data."""
+    if tk is None:
+        return 2
+
+    root = None
+    try:
+        with tempfile.TemporaryDirectory(prefix="scape-desktop-self-test-") as folder:
+            root = tk.Tk()
+            root.withdraw()
+            source_repository = SceneRepository(Path(folder) / "source")
+            app = ScapeDesktop(root, source_repository)
+
+            app.scene_id_var.set("desktop-smoke")
+            app.scene_title_var.set("Synthetic desktop self-test")
+            app.create_scene()
+            app.item_id_var.set("marker-001")
+            app.label_var.set("Synthetic marker")
+            app.category_var.set("marker")
+            app.x_var.set("1")
+            app.y_var.set("2")
+            app.z_var.set("3")
+            app.description_var.set("Synthetic GUI smoke test")
+            app.metadata_var.set('{"source":"desktop-self-test"}')
+            app.add_evidence()
+            root.update_idletasks()
+
+            if app.current_scene is None or len(app.evidence_table.get_children()) != 1:
+                raise RuntimeError("Desktop did not display the created evidence record.")
+
+            source_audit = source_repository.verify_integrity("desktop-smoke")
+            backup_path = Path(folder) / "desktop-smoke.scape-backup.json"
+            source_repository.backup_scene("desktop-smoke", backup_path)
+            restored_repository = SceneRepository(Path(folder) / "restored")
+            restored_repository.restore_scene(backup_path)
+            restored_audit = restored_repository.verify_integrity("desktop-smoke")
+            if source_audit["head_hash"] != restored_audit["head_hash"]:
+                raise RuntimeError("Desktop self-test backup/restore changed the audit chain.")
+
+        sys.stdout.write("SCAPE desktop self-test passed.\\n")
+        return 0
+    except Exception as exc:
+        sys.stderr.write(f"SCAPE desktop self-test failed: {exc}\\n")
+        return 2
+    finally:
+        if root is not None:
+            try:
+                root.destroy()
+            except tk.TclError:
+                pass
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="scape-desktop",
@@ -565,10 +618,16 @@ def main(argv: Sequence[str] | None = None) -> int:
         default=os.environ.get("SCAPE_DATA_DIR", "./data/scenes"),
         help="directory for local scene JSON files",
     )
-    parser.add_argument(
+    checks = parser.add_mutually_exclusive_group()
+    checks.add_argument(
         "--check",
         action="store_true",
-        help="check that optional Tkinter desktop support can be imported without opening a window",
+        help="check Tkinter availability without opening a window",
+    )
+    checks.add_argument(
+        "--self-test",
+        action="store_true",
+        help="run a hidden-window synthetic desktop, scene and backup/restore test",
     )
     args = parser.parse_args(argv)
 

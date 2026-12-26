@@ -8,7 +8,7 @@ All notable project changes are recorded here.
 - Optional local Tkinter desktop workspace with scene creation/selection, evidence entry, scene overview and top-down XY preview.
 - Desktop actions for CSV import/export, integrity verification, JSON summary export, SVG export and native backup/restore.
 - New scape-desktop entry point and Windows run-desktop PowerShell wrapper.
-- Headless desktop runtime check and Windows CI validation of the optional Tkinter installation.
+- Hidden-window desktop functional self-test and Windows CI validation of the optional Tkinter installation.
 - Desktop user and architecture documentation.
 
 ### Design

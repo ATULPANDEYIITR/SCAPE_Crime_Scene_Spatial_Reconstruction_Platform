@@ -14,8 +14,8 @@ if (-not (Test-Path -LiteralPath $DesktopExecutable)) {
     throw "SCAPE desktop entry point was not installed."
 }
 
-& $DesktopExecutable --check
-if ($LASTEXITCODE -ne 0) { throw "Desktop runtime check failed." }
+& $DesktopExecutable --self-test
+if ($LASTEXITCODE -ne 0) { throw "Desktop functional self-test failed." }
 
 try {
     New-Item -ItemType Directory -Force -Path $SourceData, $RestoredData | Out-Null
