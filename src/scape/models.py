@@ -156,7 +156,8 @@ class EvidenceItem:
             encoded_size = len(encoded.encode("utf-8"))
         except (TypeError, ValueError, UnicodeError, RecursionError) as exc:
             raise ValueError(
-                "metadata must contain bounded, finite JSON-compatible values with string keys."
+                "metadata must contain bounded, finite JSON-compatible values with string keys "
+                f"({exc})"
             ) from exc
         if encoded_size > MAX_METADATA_BYTES:
             raise ValueError(f"metadata must be no larger than {MAX_METADATA_BYTES} bytes.")

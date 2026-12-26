@@ -13,6 +13,13 @@ Updated: 2026-12-26
 - Fixed the 0.2.1 Ruff blocker by using TypeError for JSON values whose top-level type is not an object; the CSV import layer wraps this in CsvImportError.
 - Updated package metadata and user, architecture and data-handling documentation for version 0.2.2.
 
+## CI findings and refinement
+
+- The first PR workflow passed Ruff on all Python matrix jobs and passed the wheel build plus isolated CLI smoke test.
+- Pytest exposed an existing error-message regression in metadata validation: the generic wrapper hid the more specific metadata-nesting limit message, causing the existing depth-boundary test to fail.
+- Updated the metadata validation error to preserve the underlying validation reason while keeping a clear high-level message. The same existing test now checks the actionable nesting detail.
+- The follow-up CI run must confirm the complete matrix after this refinement.
+
 ## Previous completed version 0.2.1
 
 - Added recursive metadata normalization and freezing. Evidence-item metadata no longer retains mutable references to caller-owned nested dictionaries or lists; to_dict returns detached JSON-compatible copies.
@@ -25,7 +32,8 @@ Updated: 2026-12-26
 
 - The latest 0.2.1 workflow for commit caa542ee8a867af16b670938399f381fe3d40a8c built the package and passed the isolated wheel-install and CLI smoke-test job.
 - All five Python matrix jobs stopped at Ruff with TRY004 in strictjson.py before pytest or bytecode compilation ran.
-- Version 0.2.2 validation must be confirmed by the workflow triggered for this branch; local test execution was not available through the GitHub repository connection used for this change.
+- The first 0.2.2 workflow resolved that Ruff failure, but exposed the metadata error-message regression described above. The follow-up run is pending.
+- Local test execution was not available through the GitHub repository connection used for these changes.
 
 ## Decisions and boundaries
 
