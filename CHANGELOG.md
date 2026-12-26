@@ -5,7 +5,7 @@ All notable project changes are recorded here.
 ## [0.3.0] - 2026-12-26
 
 ### Added
-- Native scene backup command that validates the scene and audit history before writing a private, no-overwrite backup.
+- Native scene backup command that validates the scene and audit history before writing a new, no-overwrite backup; restrictive file permissions are applied where supported.
 - Native scene restore command that validates backup schema, duplicate JSON keys, scene models and the entire event history before restoring into an empty scene ID.
 - Backup and restore preserve the original scene snapshot and event hashes instead of regenerating the audit history.
 - Bounded regular-file reads and symbolic-link checks are reused for backup restore.

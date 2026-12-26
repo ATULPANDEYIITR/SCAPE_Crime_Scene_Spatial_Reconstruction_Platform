@@ -23,8 +23,8 @@
 - [x] Tests cover geometry, CSV parsing and round trips, backup/restore integrity, all-or-nothing imports, SVG escaping, persistence integrity, symbolic files, no-overwrite exports and a 1,000-point survey batch.
 - [x] README, architecture, evidence-handling, deployment, backup/restore, changelog and progress documents describe the implemented workflows and limitations.
 - [x] Version 0.2.2 CI passed Python 3.11 through 3.15, Ruff, tests, bytecode compilation, isolated wheel installation and CLI smoke test.
-- [ ] Version 0.3.0 GitHub Actions must pass Python 3.11 through 3.15, Ruff, tests, bytecode compilation, isolated wheel installation and backup/restore smoke test.
-- [ ] Windows PowerShell install and synthetic smoke-test scripts must be executed on a Windows runner or target workstation.
+- [x] Version 0.3.0 CI run 51912012701 passed all seven jobs: five Python matrix jobs, isolated wheel build/recovery smoke test and Windows PowerShell install/recovery smoke test.
+- [x] Windows PowerShell install and synthetic backup/restore scripts executed successfully on a GitHub-hosted Windows runner.
 - [ ] Backup and release tags have not been created; the connected GitHub actions do not expose tag creation.
 - [ ] Production deployment has not been performed. No approved hosting or operational evidence environment is configured, and public hosting is inappropriate for sensitive scene data.
 

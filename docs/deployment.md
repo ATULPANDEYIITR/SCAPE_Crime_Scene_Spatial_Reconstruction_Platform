@@ -37,9 +37,16 @@ The wrapper sets SCAPE_DATA_DIR for that process when it has not already been su
 
 ## Manual installation (Windows, Linux or macOS)
 
-~~~bash
+~~~powershell
 python -m venv .venv
-python -m pip install .
+& .\.venv\Scripts\python.exe -m pip install .
+~~~
+
+On Linux or macOS:
+
+~~~bash
+python3 -m venv .venv
+.venv/bin/python -m pip install .
 ~~~
 
 Run the installed `scape` command from the activated environment. Set SCAPE_DATA_DIR to the approved scene directory before running commands. On PowerShell:

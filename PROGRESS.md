@@ -19,14 +19,15 @@ Updated: 2026-12-26
 - Added evidence-row CSV export with stable columns, round-trip-safe coordinates, metadata and timestamps.
 - Added a shared 20 MiB byte bound to CSV imports and exports.
 - Fixed Ruff TRY004 and retained actionable metadata validation details.
-- The completed follow-up GitHub Actions run 51908746533 passed the wheel build, isolated install and smoke test, Ruff, pytest and bytecode compilation on Python 3.11, 3.12, 3.13, 3.14 and 3.15.
+- GitHub Actions run 51908746533 passed the wheel build, isolated install and smoke test, Ruff, 63 pytest tests and bytecode compilation on Python 3.11, 3.12, 3.13, 3.14 and 3.15.
 
-## Current verification
+## Version 0.3.0 verification
 
-- Version 0.3.0 source and documentation updates have been pushed to the feature branch.
-- GitHub Actions must confirm the new backup/restore tests and expanded package smoke test before this refinement can be considered validated.
-- Windows PowerShell scripts have not been executed on a Windows runner in this environment. Run scripts/smoke-test.ps1 on the target Windows workstation before operational installation.
-- The prior 0.2.2 workflow is green; it does not validate the new 0.3.0 code.
+- GitHub Actions run 51912012701 completed successfully for commit 33a6505be3d24da0fc04f08d275adbdedfe90606.
+- Python 3.11, 3.12, 3.13, 3.14 and 3.15 each passed Ruff, all 63 tests and bytecode compilation.
+- The isolated wheel build and installation passed. The installed 0.3.0 CLI smoke test created a scene, recorded evidence, verified it, exported JSON and CSV, backed up the native scene, restored it into a separate data directory and verified the restored event chain.
+- The Windows PowerShell CI job passed the workstation installer and synthetic backup/restore smoke test.
+- CI used synthetic records only. No operational scene data was used.
 
 ## Decisions and boundaries
 
@@ -40,5 +41,6 @@ Updated: 2026-12-26
 ## Remaining blockers
 
 - No approved hosting target, identity provider or operational evidence environment is configured. No public deployment was attempted.
-- The connected GitHub actions do not expose tag creation. The backup-before-agent branch is an older initialization snapshot, not an exact snapshot of current main.
+- No 0.3.0 release tag has been created; the connected GitHub actions do not expose tag creation.
+- The backup-before-agent branch is an older initialization snapshot, not an exact snapshot of current main.
 - Operational or evidentiary use still requires independent agency validation, calibrated survey procedures, access/backup controls and legal/procedural review.
