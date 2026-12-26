@@ -1,6 +1,6 @@
 # SCAPE: Crime Scene Spatial Reconstruction Platform
 
-SCAPE is a local-first Python command-line toolkit for recording surveyed evidence locations and producing reproducible 3D geometric summaries. It stores scene records as JSON files on the operator's workstation and uses only the Python standard library at runtime.
+SCAPE is a local-first Python application for recording surveyed evidence locations and producing reproducible geometric summaries. It includes a command-line interface and an optional Tkinter desktop workspace, stores scene records as local JSON files and uses only the Python standard library at runtime.
 
 > **Forensic-use limitation:** SCAPE is a documentation and geometry aid, not a validated forensic instrument. It does not identify evidence, infer missing scene geometry, authenticate measurements, establish legal chain of custody, or determine admissibility. Results are only as reliable as the coordinates and procedures supplied by the operator. Follow applicable agency procedures and have outputs independently reviewed before operational or legal use.
 
@@ -17,7 +17,8 @@ SCAPE is a local-first Python command-line toolkit for recording surveyed eviden
 - Export machine-readable reconstruction summaries as JSON.
 - Maintain a SHA-256-linked application event history and verify its structure, chain and reconstructed scene snapshot.
 - Back up complete native scene documents and restore them only after validating the schema and original audit history.
-- Provide Windows PowerShell installation, runtime and synthetic backup/restore smoke-test scripts.
+- Provide an optional Tkinter desktop workspace with scene management, evidence entry, XY plan preview, CSV exchange, integrity verification, summary export and native backup/restore.
+- Provide Windows PowerShell installation, CLI and desktop launchers, and synthetic backup/restore smoke-test scripts.
 - Refuse to overwrite existing export, backup or scene files.
 - Run offline after installation. No API key, cloud service, database server or external network connection is required.
 
@@ -25,6 +26,7 @@ SCAPE is a local-first Python command-line toolkit for recording surveyed eviden
 
 - Python 3.11 or newer. CI tests Python 3.11, 3.12, 3.13, 3.14 and 3.15.
 - Windows, macOS or Linux.
+- Optional desktop UI: a Python build that includes Tkinter/Tcl-Tk. The CLI does not require Tkinter.
 - Optional development tools: pytest and Ruff (see requirements-dev.txt).
 
 ## Installation
@@ -59,6 +61,26 @@ The installer creates a project-local virtual environment and a default data dir
 ~~~
 
 See [Local deployment and operations](docs/deployment.md) for Windows, Linux and macOS instructions.
+
+## Desktop workspace
+
+Launch the optional local desktop application after installation:
+
+~~~powershell
+.\\scripts\\run-desktop.ps1
+~~~
+
+Or, from an activated Python environment:
+
+~~~bash
+scape-desktop
+~~~
+
+The desktop workspace provides scene creation and selection, evidence-point entry, an evidence table, centroid/bounds summary, a top-down XY preview, CSV import/export, JSON summary export, SVG export, integrity verification and native backup/restore. The desktop app calls the same validated local repository and file-writing functions as the CLI. It does not start a network listener or upload scene data.
+
+The XY preview is a two-dimensional projection; it does not represent a true 3D reconstruction. The table retains X/Y/Z values. Use the native scene JSON or backup for the complete local event history.
+
+Tkinter is part of Python's standard library but may be omitted from some Python distributions. The command-line interface remains available when Tkinter is unavailable. Check the desktop runtime without opening a window by running `scape-desktop --check`.
 
 ## Quick start
 
@@ -157,6 +179,7 @@ The SVG escapes scene and evidence text before embedding it. Existing output pat
 | render-svg | Export a top-down XY plan view as SVG. |
 | verify | Check the stored event history and scene snapshot. |
 | list-scenes | List locally stored scenes. |
+| scape-desktop | Open the optional local Tkinter desktop workspace. |
 
 Use scape --help and scape COMMAND --help for all arguments. A command returns exit code 0 on success and 2 for invalid input or storage errors.
 
@@ -192,6 +215,7 @@ Scene files are designed for one writer process at a time. Individual writes are
 - src/scape/visualization.py: escaped, dependency-free SVG plan view.
 - src/scape/fileio.py: atomic no-overwrite exports.
 - src/scape/cli.py: command parsing and JSON output.
+- src/scape/desktop.py: optional local Tkinter desktop workspace.
 - scripts/: Windows install, run, synthetic smoke test and development verification helpers.
 - tests/: model, geometry, CSV, SVG, persistence and CLI tests.
 
@@ -201,7 +225,7 @@ The application deliberately has no network listener or hosted data plane. This 
 
 Install the package on an agency-managed workstation or approved isolated environment. Select a storage directory on an access-controlled, encrypted volume covered by the agency's backup and retention policy. Restrict access to the data directory, preserve original files, and export only to approved destinations. Test restore procedures before relying on backups. Do not deploy the tool as a public web service or put real case records into a public repository.
 
-The Windows installer and command wrapper are in scripts/. The project CI runs lint, tests and bytecode compilation on Python 3.11-3.15 and builds, installs and smoke-tests the wheel in isolation, including the native backup/restore workflow. No cloud deployment is configured because the application is intentionally local-first and the repository contains no approved hosting or evidence-data environment.
+The Windows installer, CLI wrapper and desktop wrapper are in scripts/. The project CI runs lint, tests and bytecode compilation on Python 3.11-3.15, builds and smoke-tests the wheel, and checks desktop support on a Windows runner. No cloud deployment is configured because the application is intentionally local-first and the repository contains no approved hosting or evidence-data environment.
 
 ## Development and verification
 

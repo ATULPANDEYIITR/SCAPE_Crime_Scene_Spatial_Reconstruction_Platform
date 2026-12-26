@@ -1,6 +1,6 @@
 # Local deployment and operations
 
-SCAPE is deployed as a local command-line application. It is intentionally not configured as a public website or hosted service because scene records and coordinates may be sensitive. Install it on an organization-managed workstation or approved isolated host, then keep the data directory on an authorized storage volume.
+SCAPE is deployed as a local application with a CLI and optional Tkinter desktop workspace. It is intentionally not configured as a public website or hosted service because scene records and coordinates may be sensitive. Install it on an organization-managed workstation or approved isolated host, then keep the data directory on an authorized storage volume.
 
 ## Supported runtime
 
@@ -8,6 +8,7 @@ SCAPE is deployed as a local command-line application. It is intentionally not c
 - Windows PowerShell 5.1 or PowerShell 7 on Windows.
 - Linux or macOS with a Python virtual environment.
 - No third-party runtime packages, database server, API key or network service.
+- Optional desktop UI requires a Python distribution with Tkinter/Tcl-Tk support.
 
 Development and CI tools (pytest and Ruff) are not required for normal operation.
 
@@ -33,7 +34,7 @@ Run SCAPE through the wrapper:
 .\scripts\run-scape.ps1 --data-dir "$env:LOCALAPPDATA\SCAPE\data\scenes" list-scenes
 ~~~
 
-The wrapper sets SCAPE_DATA_DIR for that process when it has not already been supplied. It does not change machine-wide environment variables or install a Windows service.
+The CLI and desktop wrappers set SCAPE_DATA_DIR for their process when it has not already been supplied. They do not change machine-wide environment variables or install a Windows service.
 
 ## Manual installation (Windows, Linux or macOS)
 
@@ -49,7 +50,7 @@ python3 -m venv .venv
 .venv/bin/python -m pip install .
 ~~~
 
-Run the installed `scape` command from the activated environment. Set SCAPE_DATA_DIR to the approved scene directory before running commands. On PowerShell:
+Run the installed `scape` command from the activated environment. Run `scape-desktop` to open the optional local workspace. Set SCAPE_DATA_DIR to the approved scene directory before running commands. On PowerShell:
 
 ~~~powershell
 $env:SCAPE_DATA_DIR = "$env:LOCALAPPDATA\SCAPE\data\scenes"
@@ -65,7 +66,7 @@ scape list-scenes
 
 ## Verify the installation
 
-Run the synthetic end-to-end check on Windows:
+Check desktop support without opening a window using `scape-desktop --check`. Run the synthetic end-to-end check on Windows:
 
 ~~~powershell
 .\scripts\smoke-test.ps1
@@ -90,7 +91,7 @@ python -m pytest -q
 python -m compileall -q src main.py tests
 ~~~
 
-The GitHub Actions workflow runs these checks on Python 3.11-3.15, builds and installs the wheel in isolation, exercises backup/restore on Linux, and runs the Windows PowerShell install and recovery smoke tests on a Windows runner.
+The GitHub Actions workflow runs these checks on Python 3.11-3.15, builds and installs the wheel in isolation, exercises backup/restore on Linux, and runs the Windows PowerShell install, desktop-runtime check and recovery smoke tests on a Windows runner.
 
 ## Data directory and access control
 

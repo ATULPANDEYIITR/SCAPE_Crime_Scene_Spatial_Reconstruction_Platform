@@ -5,10 +5,17 @@ $SourceData = Join-Path $TempRoot "source"
 $RestoredData = Join-Path $TempRoot "restored"
 $BackupPath = Join-Path $TempRoot "scene-001.scape-backup.json"
 $ScapeExecutable = Join-Path (Split-Path -Parent $PSScriptRoot) ".venv\Scripts\scape.exe"
+$DesktopExecutable = Join-Path (Split-Path -Parent $PSScriptRoot) ".venv\Scripts\scape-desktop.exe"
 
 if (-not (Test-Path -LiteralPath $ScapeExecutable)) {
     throw "SCAPE is not installed. Run .\scripts\install.ps1 first."
 }
+if (-not (Test-Path -LiteralPath $DesktopExecutable)) {
+    throw "SCAPE desktop entry point was not installed."
+}
+
+& $DesktopExecutable --check
+if ($LASTEXITCODE -ne 0) { throw "Desktop runtime check failed." }
 
 try {
     New-Item -ItemType Directory -Force -Path $SourceData, $RestoredData | Out-Null

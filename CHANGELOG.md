@@ -2,6 +2,20 @@
 
 All notable project changes are recorded here.
 
+## [0.4.0] - 2026-12-26
+
+### Added
+- Optional local Tkinter desktop workspace with scene creation/selection, evidence entry, scene overview and top-down XY preview.
+- Desktop actions for CSV import/export, integrity verification, JSON summary export, SVG export and native backup/restore.
+- New scape-desktop entry point and Windows run-desktop PowerShell wrapper.
+- Headless desktop runtime check and Windows CI validation of the optional Tkinter installation.
+- Desktop user and architecture documentation.
+
+### Design
+- Desktop interface uses the same validated models, repository, CSV, geometry and export functions as the CLI.
+- No HTTP server, network listener, remote storage, third-party runtime dependency or cloud upload path was introduced.
+- CLI remains fully usable on Python distributions that do not include Tkinter.
+
 ## [0.3.0] - 2026-12-26
 
 ### Added

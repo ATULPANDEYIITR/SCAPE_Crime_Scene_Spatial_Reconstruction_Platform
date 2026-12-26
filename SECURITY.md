@@ -2,7 +2,7 @@
 
 ## Scope
 
-SCAPE is a local-first command-line tool. It has no network listener, authentication service, cloud storage integration or external runtime dependency. Its local scene files, exports and backups may still contain sensitive investigative information.
+SCAPE is a local-first desktop and command-line tool. The optional Tkinter desktop interface runs in-process and does not open a network listener. SCAPE has no authentication service, cloud storage integration or external runtime dependency. Its local scene files, exports and backups may still contain sensitive investigative information.
 
 ## Handling sensitive data
 

@@ -2,7 +2,7 @@
 
 ## Design
 
-SCAPE is a local-first Python CLI. The runtime has no third-party dependencies and performs no network operations. It persists one JSON document per scene and emits geometric summaries, CSV evidence-row exports, native JSON backups or SVG projections from coordinates entered by an operator.
+SCAPE is a local-first Python application with a CLI and an optional Tkinter desktop interface. The runtime has no third-party dependencies and performs no network operations. It persists one JSON document per scene and emits geometric summaries, CSV evidence-row exports, native JSON backups or SVG projections from coordinates entered by an operator.
 
 ## Components
 
@@ -14,6 +14,7 @@ SCAPE is a local-first Python CLI. The runtime has no third-party dependencies a
 6. **Visualization** (src/scape/visualization.py) renders a self-contained SVG top-down XY projection with coordinate tick labels and Z values in marker tooltips.
 7. **File output** (src/scape/fileio.py) creates new export files atomically and refuses to overwrite an existing path.
 8. **CLI** (src/scape/cli.py) exposes scene creation, evidence entry, CSV import/export, native backup/restore, inspection, reconstruction, SVG rendering, integrity verification and scene listing.
+9. **Desktop workspace** (src/scape/desktop.py) presents the same repository and validation workflows through Tkinter. It is optional and remains local-only; it does not create a network listener.
 
 ## Persistence format
 
@@ -38,7 +39,7 @@ Coordinates are finite numeric X/Y/Z values in metres in one named local Cartesi
 
 ## Deployment model
 
-SCAPE is installed as a local Python command-line package. Windows helper scripts create and use a project-local virtual environment, run the CLI with an approved local data directory and exercise a synthetic backup/restore smoke test. GitHub Actions builds and installs the wheel in an isolated environment and tests Python 3.11-3.15. There is no network listener, multi-user service, public API or cloud deployment.
+SCAPE is installed as a local Python package with CLI and optional Tkinter desktop entry points. Windows helper scripts create and use a project-local virtual environment, run the CLI or desktop workspace with an approved local data directory and exercise a synthetic backup/restore smoke test. GitHub Actions builds and installs the wheel in an isolated environment and tests Python 3.11-3.15. There is no network listener, multi-user service, public API or cloud deployment.
 
 ## Extension points
 

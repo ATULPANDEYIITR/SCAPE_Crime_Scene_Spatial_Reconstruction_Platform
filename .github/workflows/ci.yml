@@ -90,6 +90,9 @@ jobs:
       - name: Install SCAPE on the Windows runner
         shell: pwsh
         run: .\scripts\install.ps1 -DataDirectory "$env:RUNNER_TEMP\scape-data"
+      - name: Check optional desktop entry point
+        shell: pwsh
+        run: .\.venv\Scripts\scape-desktop.exe --check
       - name: Run synthetic backup and restore workflow
         shell: pwsh
         run: .\scripts\smoke-test.ps1
