@@ -2,6 +2,18 @@
 
 All notable project changes are recorded here.
 
+## [0.2.2] - 2026-12-26
+
+### Added
+- CSV evidence-row export with stable columns, deterministic JSON metadata encoding and round-trip-safe coordinates.
+- CLI export-csv command using the existing atomic no-overwrite file writer.
+- CSV serialization and CLI regression tests for quoting, embedded newlines, Unicode metadata, timestamps, re-import and overwrite refusal.
+
+### Fixed
+- Raise TypeError when parsed JSON is not an object, matching the invalid-type contract and Ruff's TRY004 rule.
+- Preserve the CSV importer's documented CsvImportError for invalid metadata value types.
+- Resolve the Ruff failure that caused the Python matrix jobs to stop before running tests on version 0.2.1.
+
 ## [0.2.1] - 2026-12-23
 
 ### Security

@@ -1,16 +1,29 @@
-"""Strict CSV ingestion for surveyed evidence-location coordinates."""
+"""Strict CSV ingestion and lossless evidence-row export."""
 
 from __future__ import annotations
 
 import csv
+import io
+import json
 from pathlib import Path
 
-from .models import EvidenceItem, Point3D
+from .models import EvidenceItem, Point3D, Scene
 from .strictjson import loads_json_object
 
 REQUIRED_COLUMNS = {"item_id", "label", "category", "x", "y", "z"}
 OPTIONAL_COLUMNS = {"description", "metadata", "recorded_at"}
 ALLOWED_COLUMNS = REQUIRED_COLUMNS | OPTIONAL_COLUMNS
+CSV_EXPORT_COLUMNS = (
+    "item_id",
+    "label",
+    "category",
+    "x",
+    "y",
+    "z",
+    "description",
+    "metadata",
+    "recorded_at",
+)
 MAX_CSV_BYTES = 20 * 1024 * 1024
 MAX_CSV_ROWS = 10_000
 
@@ -61,11 +74,13 @@ def load_evidence_csv(path: str | Path) -> tuple[EvidenceItem, ...]:
                 if row_number - 1 > MAX_CSV_ROWS:
                     raise CsvImportError(f"CSV exceeds the {MAX_CSV_ROWS}-row limit.")
                 if None in row or any(value is None for value in row.values()):
-                    raise CsvImportError(f"Row {row_number}: column count does not match the header.")
+                    raise CsvImportError(
+                        f"Row {row_number}: column count does not match the header."
+                    )
                 metadata_text = (row.get("metadata") or "").strip() or "{}"
                 try:
                     metadata = loads_json_object(metadata_text, field_name="metadata")
-                except ValueError as exc:
+                except (TypeError, ValueError) as exc:
                     raise CsvImportError(f"Row {row_number}: {exc}") from exc
 
                 try:
@@ -100,3 +115,39 @@ def load_evidence_csv(path: str | Path) -> tuple[EvidenceItem, ...]:
     if len(ids) != len(set(ids)):
         raise CsvImportError("CSV contains duplicate item_id values.")
     return tuple(records)
+
+
+def dump_evidence_csv(scene: Scene) -> str:
+    """Serialize all evidence rows to the documented UTF-8 CSV format.
+
+    Scene-level properties and the audit history remain in the native scene JSON
+    file; this export contains the evidence-row fields accepted by load_evidence_csv.
+    """
+    if not isinstance(scene, Scene):
+        raise TypeError("scene must be a Scene instance.")
+
+    output = io.StringIO(newline="")
+    writer = csv.writer(output, lineterminator="\n")
+    writer.writerow(CSV_EXPORT_COLUMNS)
+    for item in scene.evidence:
+        metadata = json.dumps(
+            item.to_dict()["metadata"],
+            ensure_ascii=False,
+            sort_keys=True,
+            separators=(",", ":"),
+            allow_nan=False,
+        )
+        writer.writerow(
+            (
+                item.item_id,
+                item.label,
+                item.category,
+                repr(item.position.x),
+                repr(item.position.y),
+                repr(item.position.z),
+                item.description,
+                metadata,
+                item.recorded_at,
+            )
+        )
+    return output.getvalue()

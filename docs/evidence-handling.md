@@ -6,9 +6,13 @@ Establish the measurement origin, axis direction, units, survey method and appli
 
 Coordinates are local Cartesian X/Y/Z values in metres and must fall within the application's numeric safety bound. Do not use this limit as a statement about measurement accuracy.
 
-## CSV import
+## CSV import and export
 
-Bulk imports accept a narrow UTF-8 CSV structure with required item ID, label, category and X/Y/Z columns. Optional fields are description, JSON-object metadata and a timezone-aware recorded-at value. The importer rejects unknown columns, duplicate item IDs, invalid row widths, invalid values and unsupported metadata. It validates the entire file before persistence, then writes a valid batch in one atomic scene update. Use synthetic data during validation and avoid placing sensitive case details in a CSV unless the storage and handling process is approved.
+Bulk imports accept a narrow UTF-8 CSV structure with required item ID, label, category and X/Y/Z columns. Optional fields are description, JSON-object metadata and a timezone-aware recorded-at value. The importer rejects unknown columns, duplicate item IDs, invalid row widths, invalid values and unsupported metadata. It validates the entire file before persistence, then writes a valid batch in one atomic scene update.
+
+CSV export writes the same evidence-row fields in a stable order, including metadata and recorded timestamps, so a scene's evidence rows can be transferred to another SCAPE scene. Scene title, scene ID, coordinate frame and the audit event history are not part of the CSV export; retain the original scene JSON when those details and the local audit history are required. CSV is plaintext and is not a signed or independently authenticated evidence package.
+
+Use synthetic data during validation and avoid placing sensitive case details in a CSV unless the storage and handling process is approved. Export only to authorized destinations and do not commit scene data or exports to a public repository.
 
 ## Data protection
 

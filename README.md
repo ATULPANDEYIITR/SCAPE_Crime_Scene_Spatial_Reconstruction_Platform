@@ -11,6 +11,7 @@ SCAPE is a local-first Python command-line toolkit for recording surveyed eviden
 - Normalize and deeply freeze metadata; reject duplicate JSON object keys in scene, CLI and CSV inputs.
 - Bound scene-file reads and reject non-regular or symbolic scene files.
 - Import multiple surveyed locations from a strict CSV format. All rows are validated before one atomic scene update.
+- Export evidence rows to the same documented CSV format, preserving coordinates, descriptions, metadata and recorded timestamps for re-import.
 - Generate a self-contained SVG top-down XY plan view, with numeric axes and Z-coordinate tooltips.
 - Validate identifiers, timezone-aware timestamps, coordinate values, metadata and scene size.
 - Calculate a 3D centroid, axis-aligned bounds, extents and pairwise distances for manageable scenes.
@@ -54,6 +55,7 @@ scape --data-dir ./data/scenes add-evidence --scene-id scene-001 --item-id marke
 scape --data-dir ./data/scenes inspect --scene-id scene-001
 scape --data-dir ./data/scenes reconstruct --scene-id scene-001 --output ./exports/scene-001.json
 scape --data-dir ./data/scenes render-svg --scene-id scene-001 --output ./exports/scene-001.svg
+scape --data-dir ./data/scenes export-csv --scene-id scene-001 --output ./exports/scene-001.csv
 scape --data-dir ./data/scenes verify --scene-id scene-001
 scape --data-dir ./data/scenes list-scenes
 ~~~
@@ -62,7 +64,7 @@ Coordinates are local X, Y and Z values in metres. Establish and document the or
 
 The --metadata argument accepts a JSON object, for example --metadata '{"source":"training","confidence_note":"not assessed"}'. Metadata is limited to 16 KiB and 32 nested levels, requires string object keys and is immutable after validation. Duplicate keys are rejected. Do not put names, addresses, case identifiers or other sensitive information in metadata unless your agency has approved the storage location and handling process.
 
-## CSV survey import
+## CSV survey import and export
 
 Use import-csv to add a batch of surveyed evidence locations:
 
@@ -70,17 +72,25 @@ Use import-csv to add a batch of surveyed evidence locations:
 scape --data-dir ./data/scenes import-csv --scene-id scene-001 --input ./survey/scene-001.csv
 ~~~
 
-The CSV must be UTF-8 (a UTF-8 BOM is accepted). Header names are case-sensitive. Required columns are item_id,label,category,x,y,z. Optional columns are description,metadata,recorded_at. Unknown or duplicate columns are rejected. The metadata cell, when supplied, must be a JSON object. Coordinates are metres in the scene's existing local Cartesian frame.
+Use export-csv to create a new CSV containing all evidence rows in that scene:
+
+~~~bash
+scape --data-dir ./data/scenes export-csv --scene-id scene-001 --output ./exports/scene-001.csv
+~~~
+
+The CSV uses UTF-8 (a UTF-8 BOM is accepted on import). Header names are case-sensitive. Required columns are item_id,label,category,x,y,z. Optional columns are description,metadata,recorded_at. The exporter writes all nine columns in a stable order. Metadata is encoded as compact JSON. Coordinates are written using Python's round-trip-safe float representation. A CSV export contains evidence-row fields only; scene-level properties and the audit event history remain in the native scene JSON file.
+
+Unknown or duplicate columns are rejected. The metadata cell, when supplied, must be a JSON object. The importer validates the complete file before writing. Duplicate IDs, invalid numbers, invalid metadata, wrong column counts and unsupported columns reject the entire import. A valid batch is appended to the scene in one atomic file update. The input limit is 20 MB and 10,000 rows. Do not use a CSV file to bypass agency-approved measurement or evidence-recording procedures.
 
 Example:
 
 ~~~csv
-item_id,label,category,x,y,z,description,metadata
-marker-001,Marker 1,marker,1.25,2.50,0.10,Training sample,"{""source"":""survey""}"
-marker-002,Marker 2,marker,2.00,3.50,0.15,Training sample,"{""source"":""survey""}"
+item_id,label,category,x,y,z,description,metadata,recorded_at
+marker-001,Marker 1,marker,1.25,2.50,0.10,Training sample,"{""source"":""survey""}",2026-12-20T12:34:56+05:30
+marker-002,Marker 2,marker,2.00,3.50,0.15,Training sample,"{""source"":""survey""}",2026-12-20T12:35:10+05:30
 ~~~
 
-The importer validates the complete file before writing. Duplicate IDs, invalid numbers, invalid metadata, wrong column counts and unsupported columns reject the entire import. A valid batch is appended to the scene in one atomic file update. The input limit is 20 MB and 10,000 rows. Do not use a CSV file to bypass agency-approved measurement or evidence-recording procedures.
+CSV files are plaintext and may contain sensitive locations or notes. Store and transfer them only through approved locations. Existing output paths are never overwritten; choose a new path for each export.
 
 ## SVG plan view
 
@@ -101,6 +111,7 @@ The SVG escapes scene and evidence text before embedding it. Existing output pat
 | create-scene | Create an empty scene record. Existing scene IDs are not overwritten. |
 | add-evidence | Add one uniquely identified evidence-location point. |
 | import-csv | Validate and atomically import a CSV batch. |
+| export-csv | Export all evidence rows to the documented CSV format. |
 | inspect | Print a scene and its evidence records. |
 | reconstruct | Calculate spatial statistics and print JSON or write it to --output. |
 | render-svg | Export a top-down XY plan view as SVG. |
@@ -137,7 +148,7 @@ Scene files are designed for one writer process at a time. Individual writes are
 - src/scape/strictjson.py: duplicate-key-safe JSON parsing for user input and stored records.
 - src/scape/geometry.py: deterministic 3D geometric calculations.
 - src/scape/repository.py: local JSON persistence, atomic writes, file bounds and event-chain verification.
-- src/scape/csvio.py: strict, all-or-nothing CSV parsing.
+- src/scape/csvio.py: strict CSV import and stable evidence-row export.
 - src/scape/visualization.py: escaped, dependency-free SVG plan view.
 - src/scape/fileio.py: atomic no-overwrite exports.
 - src/scape/cli.py: command parsing and JSON output.
@@ -167,7 +178,7 @@ python -m compileall -q src main.py tests
 - **Scene already exists:** choose a new scene ID. SCAPE does not overwrite an existing scene on creation.
 - **Duplicate item ID:** choose a new item ID or correct the CSV. CSV imports are all-or-nothing.
 - **Duplicate JSON key:** correct the CLI metadata string or CSV metadata cell. Duplicate keys are intentionally rejected.
-- **Existing export path:** choose a new JSON or SVG path. SCAPE deliberately refuses to overwrite exports.
+- **Existing export path:** choose a new JSON, CSV or SVG path. SCAPE deliberately refuses to overwrite exports.
 - **Scene does not exist:** check --data-dir and the exact scene ID used when it was created.
 - **Invalid coordinate:** coordinates must be finite numeric values within the documented numeric bound. Convert all measurements to metres before entry.
 - **Audit verification fails:** stop editing the file. Preserve a copy of the original data and follow your agency's incident and evidence-preservation procedure.

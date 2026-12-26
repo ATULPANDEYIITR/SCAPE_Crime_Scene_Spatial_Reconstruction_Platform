@@ -101,3 +101,50 @@ def test_cli_exports_refuse_to_overwrite_existing_files(tmp_path, capsys) -> Non
     ) == 2
     assert "Refusing to overwrite" in capsys.readouterr().err
     assert output.read_text(encoding="utf-8") == "keep this file"
+
+
+def test_cli_csv_export_can_be_imported_into_another_scene(tmp_path, capsys) -> None:
+    common = _create_scene(tmp_path, capsys)
+    add_command = [
+        "add-evidence",
+        "--scene-id", "scene-1",
+        "--item-id", "item-1",
+        "--label", 'Marker, "A"',
+        "--category", "marker",
+        "--x", "1.25", "--y", "2.5", "--z", "0.125",
+        "--description", "Survey reference",
+        "--metadata", '{"source":"survey","tags":["north","entry"]}',
+    ]
+    assert main(common + add_command) == 0
+    capsys.readouterr()
+
+    export_path = tmp_path / "exports" / "scene.csv"
+    export_command = [
+        "export-csv", "--scene-id", "scene-1", "--output", str(export_path)
+    ]
+    assert main(common + export_command) == 0
+    exported = json.loads(capsys.readouterr().out)
+    assert exported["format"] == "csv"
+    assert exported["evidence_count"] == 1
+    exported_text = export_path.read_text(encoding="utf-8")
+
+    assert main(
+        common + ["create-scene", "--scene-id", "scene-2", "--title", "Imported scene"]
+    ) == 0
+    capsys.readouterr()
+    assert main(
+        common + ["import-csv", "--scene-id", "scene-2", "--input", str(export_path)]
+    ) == 0
+    capsys.readouterr()
+    assert main(common + ["inspect", "--scene-id", "scene-2"]) == 0
+    imported_scene = json.loads(capsys.readouterr().out)
+    evidence = imported_scene["evidence"][0]
+    assert evidence["item_id"] == "item-1"
+    assert evidence["label"] == 'Marker, "A"'
+    assert evidence["position"] == {"x": 1.25, "y": 2.5, "z": 0.125}
+    assert evidence["description"] == "Survey reference"
+    assert evidence["metadata"] == {"source": "survey", "tags": ["north", "entry"]}
+
+    assert main(common + export_command) == 2
+    assert "Refusing to overwrite" in capsys.readouterr().err
+    assert export_path.read_text(encoding="utf-8") == exported_text

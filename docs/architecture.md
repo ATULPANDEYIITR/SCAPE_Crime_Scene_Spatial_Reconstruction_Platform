@@ -2,7 +2,7 @@
 
 ## Design
 
-SCAPE is a local-first Python CLI. The runtime has no third-party dependencies and performs no network operations. It persists one JSON document per scene and emits geometric summaries or SVG projections from coordinates entered by an operator.
+SCAPE is a local-first Python CLI. The runtime has no third-party dependencies and performs no network operations. It persists one JSON document per scene and emits geometric summaries, CSV evidence-row exports or SVG projections from coordinates entered by an operator.
 
 ## Components
 
@@ -10,10 +10,10 @@ SCAPE is a local-first Python CLI. The runtime has no third-party dependencies a
 2. **Strict JSON** (src/scape/strictjson.py) rejects duplicate object keys in CLI metadata and CSV metadata; the repository uses the same duplicate-key check for saved scene files.
 3. **Geometry** (src/scape/geometry.py) calculates Euclidean distances, centroid, axis-aligned bounds, extents and bounded pairwise distances.
 4. **Repository** (src/scape/repository.py) stores versioned JSON documents, rejects duplicate JSON keys and symbolic scene files, applies file-size limits, writes updates through temporary files and atomic replacement, and verifies the event chain against the persisted scene snapshot.
-5. **CSV ingestion** (src/scape/csvio.py) parses a documented UTF-8 survey format, validates every row and returns a complete batch before persistence.
+5. **CSV interoperability** (src/scape/csvio.py) validates complete UTF-8 survey imports and exports all evidence-row fields in a stable column order. Exported CSV can be imported into another scene; scene-level metadata and audit events remain in the native JSON format.
 6. **Visualization** (src/scape/visualization.py) renders a self-contained SVG top-down XY projection with coordinate tick labels and Z values in marker tooltips.
 7. **File output** (src/scape/fileio.py) creates new export files atomically and refuses to overwrite an existing path.
-8. **CLI** (src/scape/cli.py) exposes scene creation, evidence entry, CSV import, inspection, reconstruction, SVG rendering, integrity verification and scene listing.
+8. **CLI** (src/scape/cli.py) exposes scene creation, evidence entry, CSV import/export, inspection, reconstruction, SVG rendering, integrity verification and scene listing.
 
 ## Persistence format
 

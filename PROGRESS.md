@@ -1,28 +1,30 @@
 # SCAPE progress
 
-Updated: 2026-12-23
+Updated: 2026-12-26
 
-## Current refinement: version 0.2.1
+## Current refinement: version 0.2.2
+
+- Added evidence-row CSV export with a stable column order that matches the existing importer.
+- Export preserves coordinates with round-trip-safe float strings, records timestamps, descriptions and JSON metadata.
+- Added CLI export-csv, using the existing atomic no-overwrite file output path.
+- Added CSV unit tests for quoted labels, embedded newlines, Unicode and nested metadata, preserved timestamps, header-only empty scenes and import/export round trips.
+- Added CLI integration coverage for exporting a scene and importing its CSV into a second scene, including refusal to overwrite an existing export.
+- Fixed the 0.2.1 Ruff blocker by using TypeError for JSON values whose top-level type is not an object; the CSV import layer wraps this in CsvImportError.
+- Updated package metadata and user, architecture and data-handling documentation for version 0.2.2.
+
+## Previous completed version 0.2.1
 
 - Added recursive metadata normalization and freezing. Evidence-item metadata no longer retains mutable references to caller-owned nested dictionaries or lists; to_dict returns detached JSON-compatible copies.
 - Added a 32-level metadata nesting bound, string-only object keys and strict duplicate-key rejection shared by CLI metadata, CSV metadata and saved scene files.
 - Changed scene-file loading to open a regular file, use no-follow/non-blocking flags where supported and read at most the configured size limit plus one byte before parsing.
 - Added regression tests for nested metadata mutation, duplicate JSON keys through CLI and CSV, metadata depth, bounded reads and FIFO rejection.
 - Updated CI to Python 3.11-3.15, pinned actions/checkout v7.0.1 and actions/setup-python v7.1.0 to verified immutable commit SHAs, and added an isolated built-wheel end-to-end smoke test.
-- Updated the package version to 0.2.1 and refreshed README, architecture, evidence-handling, changelog and plan documentation.
 
-## Previous completed version 0.2.0
+## Verification status
 
-- Added strict CSV survey import, atomic batch evidence persistence, SVG plan views and no-overwrite exports.
-- Added scene-file size, evidence-count, coordinate and CSV limits.
-- CI run 51231323880 passed the Python 3.11-3.13 matrix and package build for version 0.2.0.
-
-## Current verification
-
-- Source changes are committed in this refinement; the new CI matrix and wheel smoke test have not completed yet.
-- Previous 0.2.0 CI run 51231323880 passed all four jobs.
-- Previous 0.1.0 CI run 51228072806 passed all four jobs.
-- Awaiting the new 0.2.1 CI result for Python 3.11-3.15 and the isolated package install/export smoke test.
+- The latest 0.2.1 workflow for commit caa542ee8a867af16b670938399f381fe3d40a8c built the package and passed the isolated wheel-install and CLI smoke-test job.
+- All five Python matrix jobs stopped at Ruff with TRY004 in strictjson.py before pytest or bytecode compilation ran.
+- Version 0.2.2 validation must be confirmed by the workflow triggered for this branch; local test execution was not available through the GitHub repository connection used for this change.
 
 ## Decisions and boundaries
 
@@ -35,6 +37,6 @@ Updated: 2026-12-23
 
 ## Remaining blockers
 
-- GitHub connector actions do not expose tag creation. The backup branch exists and points to the original commit, but the requested backup-before-agent tag and release tag are not created.
+- GitHub connector actions do not expose tag creation. The backup branch exists and points to the older initialization commit; the backup branch is not an exact snapshot of the current main revision.
 - No approved hosting target or deployment credential is configured. No public deployment was attempted and no live URL is claimed.
 - Operational or evidentiary use still requires independent agency validation, calibrated survey procedures, access/backup controls and legal/procedural review.
