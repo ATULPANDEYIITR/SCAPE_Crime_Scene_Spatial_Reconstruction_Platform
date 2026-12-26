@@ -80,7 +80,7 @@ scape --data-dir ./data/scenes export-csv --scene-id scene-001 --output ./export
 
 The CSV uses UTF-8 (a UTF-8 BOM is accepted on import). Header names are case-sensitive. Required columns are item_id,label,category,x,y,z. Optional columns are description,metadata,recorded_at. The exporter writes all nine columns in a stable order. Metadata is encoded as compact JSON. Coordinates are written using Python's round-trip-safe float representation. A CSV export contains evidence-row fields only; scene-level properties and the audit event history remain in the native scene JSON file.
 
-Unknown or duplicate columns are rejected. The metadata cell, when supplied, must be a JSON object. The importer validates the complete file before writing. Duplicate IDs, invalid numbers, invalid metadata, wrong column counts and unsupported columns reject the entire import. A valid batch is appended to the scene in one atomic file update. The input limit is 20 MB and 10,000 rows. Do not use a CSV file to bypass agency-approved measurement or evidence-recording procedures.
+Unknown or duplicate columns are rejected. The metadata cell, when supplied, must be a JSON object. The importer validates the complete file before writing. Duplicate IDs, invalid numbers, invalid metadata, wrong column counts and unsupported columns reject the entire import. A valid batch is appended to the scene in one atomic file update. CSV imports and exports are limited to 20 MiB; imports are also limited to 10,000 rows. Do not use a CSV file to bypass agency-approved measurement or evidence-recording procedures.
 
 Example:
 

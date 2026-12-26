@@ -107,3 +107,10 @@ def test_csv_export_of_empty_scene_is_a_valid_header_only_document() -> None:
     result = dump_evidence_csv(scene)
     assert result.startswith("item_id,label,category,x,y,z,description,metadata,recorded_at\n")
     assert result.count("\n") == 1
+
+
+def test_csv_export_respects_the_import_byte_limit(monkeypatch) -> None:
+    monkeypatch.setattr("scape.csvio.MAX_CSV_BYTES", 16)
+    scene = Scene("scene-small", "Size-bound export")
+    with pytest.raises(ValueError, match="CSV export exceeds the 16-byte limit"):
+        dump_evidence_csv(scene)

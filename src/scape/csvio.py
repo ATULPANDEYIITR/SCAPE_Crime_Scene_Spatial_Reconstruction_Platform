@@ -1,4 +1,4 @@
-"""Strict CSV ingestion and lossless evidence-row export."""
+"""Strict CSV ingestion and evidence-row export."""
 
 from __future__ import annotations
 
@@ -118,10 +118,11 @@ def load_evidence_csv(path: str | Path) -> tuple[EvidenceItem, ...]:
 
 
 def dump_evidence_csv(scene: Scene) -> str:
-    """Serialize all evidence rows to the documented UTF-8 CSV format.
+    """Serialize evidence rows to the documented UTF-8 CSV format.
 
     Scene-level properties and the audit history remain in the native scene JSON
     file; this export contains the evidence-row fields accepted by load_evidence_csv.
+    The same byte limit applies to CSV imports and exports.
     """
     if not isinstance(scene, Scene):
         raise TypeError("scene must be a Scene instance.")
@@ -150,4 +151,7 @@ def dump_evidence_csv(scene: Scene) -> str:
                 item.recorded_at,
             )
         )
-    return output.getvalue()
+    rendered = output.getvalue()
+    if len(rendered.encode("utf-8")) > MAX_CSV_BYTES:
+        raise ValueError(f"CSV export exceeds the {MAX_CSV_BYTES}-byte limit.")
+    return rendered

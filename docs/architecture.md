@@ -30,7 +30,7 @@ Coordinates are finite numeric X/Y/Z values in metres in one named local Cartesi
 - Up to 10,000 evidence points per scene.
 - Up to 64 MiB per saved scene document, enforced while reading as well as before writing.
 - Up to 32 nested metadata levels and 16 KiB per evidence metadata object.
-- Up to 20 MiB and 10,000 rows per CSV import.
+- Up to 20 MiB and 10,000 rows per CSV import; CSV exports are also limited to 20 MiB.
 - Pairwise distance output only when a scene contains at most 200 points.
 - SVG width 480-4,000 pixels and height 360-3,000 pixels.
 

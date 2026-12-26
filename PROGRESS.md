@@ -5,9 +5,10 @@ Updated: 2026-12-26
 ## Current refinement: version 0.2.2
 
 - Added evidence-row CSV export with a stable column order that matches the existing importer.
-- Export preserves coordinates with round-trip-safe float strings, records timestamps, descriptions and JSON metadata.
+- Export preserves coordinates with round-trip-safe float strings, recorded timestamps, descriptions and JSON metadata.
+- Added a shared 20 MiB byte bound to CSV imports and exports so generated files remain eligible for re-import.
 - Added CLI export-csv, using the existing atomic no-overwrite file output path.
-- Added CSV unit tests for quoted labels, embedded newlines, Unicode and nested metadata, preserved timestamps, header-only empty scenes and import/export round trips.
+- Added CSV unit tests for quoted labels, embedded newlines, Unicode and nested metadata, preserved timestamps, header-only empty scenes, byte limits and import/export round trips.
 - Added CLI integration coverage for exporting a scene and importing its CSV into a second scene, including refusal to overwrite an existing export.
 - Fixed the 0.2.1 Ruff blocker by using TypeError for JSON values whose top-level type is not an object; the CSV import layer wraps this in CsvImportError.
 - Updated package metadata and user, architecture and data-handling documentation for version 0.2.2.
