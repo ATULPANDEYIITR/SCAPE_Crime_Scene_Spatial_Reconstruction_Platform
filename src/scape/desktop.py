@@ -15,7 +15,7 @@ from .csvio import dump_evidence_csv, load_evidence_csv
 from .fileio import write_new_text
 from .geometry import reconstruct
 from .models import EvidenceItem, Point3D, Scene
-from .repository import SceneRepository
+from .repository import SceneRepository, StoreError
 from .strictjson import loads_json_object
 from .visualization import render_plan_view
 
@@ -30,6 +30,16 @@ except ImportError as exc:  # Tk is optional and may be omitted from some Python
     _TK_IMPORT_ERROR: ImportError | None = exc
 else:
     _TK_IMPORT_ERROR = None
+
+_UI_ERRORS: tuple[type[BaseException], ...] = (
+    OSError,
+    OverflowError,
+    TypeError,
+    ValueError,
+    StoreError,
+)
+if tk is not None:
+    _UI_ERRORS += (tk.TclError,)
 
 
 class ScapeDesktop:
@@ -256,7 +266,7 @@ class ScapeDesktop:
                 self.current_scene = None
                 self._refresh_overview()
             self._set_status(f"Loaded scene list ({len(values)} scenes).")
-        except Exception as exc:
+        except _UI_ERRORS as exc:
             self._show_error(exc)
 
     def open_selected_scene(self, _event: Any = None) -> None:
@@ -265,7 +275,7 @@ class ScapeDesktop:
             try:
                 self._load_scene(scene_id)
                 self._set_status(f"Opened scene {scene_id}.")
-            except Exception as exc:
+            except _UI_ERRORS as exc:
                 self._show_error(exc)
 
     def _load_scene(self, scene_id: str) -> None:
@@ -405,7 +415,7 @@ class ScapeDesktop:
             self.selected_scene_var.set(scene.scene_id)
             self._load_scene(scene.scene_id)
             self._set_status(f"Created scene {scene.scene_id}.")
-        except Exception as exc:
+        except _UI_ERRORS as exc:
             self._show_error(exc)
 
     def add_evidence(self) -> None:
@@ -428,7 +438,7 @@ class ScapeDesktop:
             self.current_scene = updated
             self._refresh_overview()
             self._set_status(f"Recorded {item.item_id} in {scene.scene_id}.")
-        except Exception as exc:
+        except _UI_ERRORS as exc:
             self._show_error(exc)
 
     def import_csv(self) -> None:
@@ -446,7 +456,7 @@ class ScapeDesktop:
             self.current_scene = updated
             self._refresh_overview()
             self._set_status(f"Imported {len(items)} evidence records.")
-        except Exception as exc:
+        except _UI_ERRORS as exc:
             self._show_error(exc)
 
     def export_csv(self) -> None:
@@ -462,7 +472,7 @@ class ScapeDesktop:
                 return
             output = write_new_text(destination, dump_evidence_csv(scene))
             self._set_status(f"CSV exported to {output}.")
-        except Exception as exc:
+        except _UI_ERRORS as exc:
             self._show_error(exc)
 
     def backup_scene(self) -> None:
@@ -482,7 +492,7 @@ class ScapeDesktop:
                 f"Backup created: {output} | {audit['event_count']} events | "
                 f"head {audit['head_hash'][:12]}"
             )
-        except Exception as exc:
+        except _UI_ERRORS as exc:
             self._show_error(exc)
 
     def restore_scene(self) -> None:
@@ -499,7 +509,7 @@ class ScapeDesktop:
             self.selected_scene_var.set(restored.scene_id)
             self._load_scene(restored.scene_id)
             self._set_status(f"Restored {restored.scene_id}; original event history preserved.")
-        except Exception as exc:
+        except _UI_ERRORS as exc:
             self._show_error(exc)
 
     def verify_scene(self) -> None:
@@ -518,7 +528,7 @@ class ScapeDesktop:
                 f"Head hash: {audit['head_hash']}",
                 parent=self.root,
             )
-        except Exception as exc:
+        except _UI_ERRORS as exc:
             self._show_error(exc)
 
     def export_summary(self) -> None:
@@ -537,7 +547,7 @@ class ScapeDesktop:
             ) + "\n"
             output = write_new_text(destination, rendered)
             self._set_status(f"Spatial summary exported to {output}.")
-        except Exception as exc:
+        except _UI_ERRORS as exc:
             self._show_error(exc)
 
     def export_svg(self) -> None:
@@ -553,7 +563,7 @@ class ScapeDesktop:
                 return
             output = write_new_text(destination, render_plan_view(scene))
             self._set_status(f"SVG plan view exported to {output}.")
-        except Exception as exc:
+        except _UI_ERRORS as exc:
             self._show_error(exc)
 
 
@@ -585,7 +595,7 @@ def _run_desktop_self_test() -> int:
             root.update_idletasks()
 
             if app.current_scene is None or len(app.evidence_table.get_children()) != 1:
-                raise RuntimeError("Desktop did not display the created evidence record.")
+                raise ValueError("Desktop did not display the created evidence record.")
 
             source_audit = source_repository.verify_integrity("desktop-smoke")
             backup_path = Path(folder) / "desktop-smoke.scape-backup.json"
@@ -594,11 +604,11 @@ def _run_desktop_self_test() -> int:
             restored_repository.restore_scene(backup_path)
             restored_audit = restored_repository.verify_integrity("desktop-smoke")
             if source_audit["head_hash"] != restored_audit["head_hash"]:
-                raise RuntimeError("Desktop self-test backup/restore changed the audit chain.")
+                raise ValueError("Desktop self-test backup/restore changed the audit chain.")
 
         sys.stdout.write("SCAPE desktop self-test passed.\n")
         return 0
-    except Exception as exc:
+    except _UI_ERRORS as exc:
         sys.stderr.write(f"SCAPE desktop self-test failed: {exc}\n")
         return 2
     finally:
