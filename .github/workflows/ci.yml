@@ -76,3 +76,20 @@ jobs:
           scape --data-dir "$restore_dir" restore-scene --input "$export_dir/ci-scene.scape-backup.json"
           scape --data-dir "$restore_dir" verify --scene-id ci-scene
           python -c 'import json,sys; data=json.load(open(sys.argv[1], encoding="utf-8")); assert data["evidence_count"] == 1' "$export_dir/scene.json"
+
+  windows-smoke:
+    name: Windows PowerShell installation and recovery smoke test
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Install SCAPE on the Windows runner
+        shell: pwsh
+        run: .\scripts\install.ps1 -DataDirectory "$env:RUNNER_TEMP\scape-data"
+      - name: Run synthetic backup and restore workflow
+        shell: pwsh
+        run: .\scripts\smoke-test.ps1

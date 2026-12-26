@@ -33,16 +33,13 @@ Run SCAPE through the wrapper:
 .\scripts\run-scape.ps1 --data-dir "$env:LOCALAPPDATA\SCAPE\data\scenes" list-scenes
 ~~~
 
-The wrapper sets SCAPE_DATA_DIR for that process when it has not already been supplied. It does not change machine-wide environment variables or Windows services.
+The wrapper sets SCAPE_DATA_DIR for that process when it has not already been supplied. It does not change machine-wide environment variables or install a Windows service.
 
 ## Manual installation (Windows, Linux or macOS)
 
 ~~~bash
 python -m venv .venv
-# Windows PowerShell:
-.venv\Scripts\python -m pip install .
-# Linux or macOS:
-.venv/bin/python -m pip install .
+python -m pip install .
 ~~~
 
 Run the installed `scape` command from the activated environment. Set SCAPE_DATA_DIR to the approved scene directory before running commands. On PowerShell:
@@ -69,22 +66,30 @@ Run the synthetic end-to-end check on Windows:
 
 This creates a temporary synthetic scene, records one synthetic point, verifies it, backs it up, restores it to a separate temporary directory and verifies the restored event chain. The script deletes only its own temporary test directories.
 
-For development validation:
+For development validation on Windows, install the development tools into the project virtual environment and run the verifier:
 
 ~~~powershell
+& .\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+.\scripts\verify.ps1
+~~~
+
+On Linux or macOS:
+
+~~~bash
+python -m pip install -e .
 python -m pip install -r requirements-dev.txt
 ruff check .
 python -m pytest -q
 python -m compileall -q src main.py tests
 ~~~
 
-The CI workflow runs these checks on Python 3.11-3.15 and builds and smoke-tests the wheel.
+The GitHub Actions workflow runs these checks on Python 3.11-3.15, builds and installs the wheel in isolation, exercises backup/restore on Linux, and runs the Windows PowerShell install and recovery smoke tests on a Windows runner.
 
 ## Data directory and access control
 
 - Use a dedicated folder on an organization-approved encrypted and access-controlled volume.
 - Restrict read/write access to authorized operators under the applicable agency procedure.
-- Do not store operational records in the Git checkout, OneDrive/Dropbox consumer sync, public cloud buckets or unapproved removable media.
+- Do not store operational records in the Git checkout, consumer sync folders, public cloud buckets or unapproved removable media.
 - Keep scene files, CSV files, SVGs, JSON summaries and backups outside the repository.
 - Back up to a separately controlled approved storage location. Test restoration from a copy before relying on the backup.
 - Establish retention, deletion, transfer and incident-response procedures outside SCAPE.
