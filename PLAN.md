@@ -19,16 +19,17 @@
 - [x] Native restore validates a backup and refuses to overwrite an existing scene.
 - [x] Desktop scene editor uses validated models/repository methods and has no network listener.
 - [x] Desktop supports scene selection, evidence entry, scene summary, XY preview, CSV, JSON, SVG and native backup/restore workflows.
-- [x] CLI remains available without Tkinter; desktop runtime check is provided.
+- [x] CLI remains available without Tkinter; desktop runtime and functional self-tests are provided.
 - [x] Batch persistence and audit replay construct the final scene once rather than copying a growing tuple for every point.
 - [x] SVG plan views escape untrusted text, remove XML-illegal control characters, include coordinate ticks and retain Z values in marker tooltips.
 - [x] JSON, CSV, native backup and SVG exports are atomic and refuse to overwrite existing paths.
 - [x] Tests cover geometry, CSV parsing and round trips, backup/restore integrity, all-or-nothing imports, SVG escaping, persistence integrity, symbolic files, no-overwrite exports and a 1,000-point survey batch.
 - [x] Version 0.3.0 CI passed all seven checks, including Python 3.11-3.15 and Windows workstation install/recovery.
-- [ ] Version 0.4.0 CI must pass Python 3.11-3.15, Ruff, tests, bytecode compilation, isolated wheel installation, Windows desktop-runtime check and backup/restore smoke test.
-- [ ] Manually review the desktop layout and workflows on a target workstation with a graphical desktop session.
+- [x] Version 0.4.0 CI run 51913682166 passed all seven jobs: five Python matrix jobs (65 tests each), isolated wheel build/recovery smoke test and Windows Tkinter desktop plus CLI recovery smoke tests.
+- [ ] Manually review the desktop layout and workflows on the intended target workstation with its actual display configuration.
+- [ ] Install on an approved operational workstation and validate local data directory ACLs, encryption, backup/restore and agency procedures.
 - [ ] Backup and release tags have not been created; the connected GitHub actions do not expose tag creation.
-- [ ] Operational deployment has not been approved or performed. Public hosting is inappropriate for sensitive scene data without an approved environment and independent security review.
+- [ ] Production/operational deployment has not been approved. Public hosting is inappropriate for sensitive scene data without an approved environment and independent security review.
 
 ## Milestones
 
@@ -40,7 +41,7 @@
 6. **Data interchange refinement**: export evidence rows to the documented CSV import format and verify round-trip behaviour.
 7. **Recovery and deployment refinement**: add native backup/restore, local installation scripts, workstation deployment guidance and recovery smoke tests.
 8. **Desktop application refinement**: add an optional Tkinter interface that uses the existing domain and persistence layer.
-9. **Release readiness**: verify CI, clean-checkout installation, Windows GUI entry point and approved operational controls before tagging a release.
+9. **Release readiness**: verify CI, clean-checkout installation, Windows GUI functional tests and approved operational controls before tagging a release.
 
 ## Design decisions
 

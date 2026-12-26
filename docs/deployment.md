@@ -66,7 +66,7 @@ scape list-scenes
 
 ## Verify the installation
 
-Check desktop support without opening a window using `scape-desktop --check`. Run the synthetic end-to-end check on Windows:
+Check Tkinter support without opening a window using `scape-desktop --check`. Exercise the hidden-window desktop workflows with synthetic data using `scape-desktop --self-test`. Run the complete CLI recovery smoke test on Windows:
 
 ~~~powershell
 .\scripts\smoke-test.ps1
@@ -91,7 +91,7 @@ python -m pytest -q
 python -m compileall -q src main.py tests
 ~~~
 
-The GitHub Actions workflow runs these checks on Python 3.11-3.15, builds and installs the wheel in isolation, exercises backup/restore on Linux, and runs the Windows PowerShell install, desktop-runtime check and recovery smoke tests on a Windows runner.
+The GitHub Actions workflow runs these checks on Python 3.11-3.15, builds and installs the wheel in isolation, exercises backup/restore on Linux, and runs the Windows PowerShell install, hidden-window desktop functional self-test and CLI recovery smoke test on a Windows runner.
 
 ## Data directory and access control
 

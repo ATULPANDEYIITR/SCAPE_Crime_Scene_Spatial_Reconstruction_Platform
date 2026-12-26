@@ -8,10 +8,17 @@ Updated: 2026-12-26
 - Desktop supports scene creation/selection, evidence entry, an evidence table, scene summary, centroid/bounds and a top-down XY projection.
 - Desktop provides CSV import/export, integrity verification, JSON summary export, SVG export and native backup/restore actions.
 - Added the scape-desktop package entry point and Windows run-desktop.ps1 wrapper.
-- Added a hidden-window desktop functional self-test that creates a synthetic scene, adds a marker, checks the evidence table and verifies a backup/restore event-chain hash.
-- CLI remains usable without Tkinter. Desktop support requires a Python build that includes Tcl/Tk.
+- Added a hidden-window desktop functional self-test that creates a synthetic scene, adds a marker through the desktop form, checks the evidence table and verifies the backup/restore event-chain head hash.
+- Kept Tkinter optional; CLI usage remains available on Python builds without Tcl/Tk.
 - Updated README, deployment and architecture documentation for the optional desktop workspace.
-- Version 0.4.0 CI validation is pending for the current branch head. The Windows job runs the desktop self-test in addition to the CLI recovery smoke test.
+
+## Version 0.4.0 verification
+
+- GitHub Actions run 51913682166 completed successfully for commit 1a18d12e762f79993ca9218afd4e3274e648e638.
+- Python 3.11, 3.12, 3.13, 3.14 and 3.15 each passed Ruff, all 65 tests and bytecode compilation.
+- The isolated 0.4.0 wheel build and installation passed. Its smoke test created a scene, recorded evidence, verified it, exported JSON and CSV, backed up the native scene, restored it into a separate data directory and verified the restored event chain.
+- The Windows PowerShell CI job passed installation, the hidden-window desktop functional self-test (reported twice by the two CI script steps) and the CLI synthetic backup/restore smoke test.
+- CI used synthetic records only. No operational scene data was used.
 
 ## Previous completed version 0.3.0
 
@@ -19,8 +26,6 @@ Updated: 2026-12-26
 - Added PowerShell installation, CLI wrapper, synthetic backup/restore smoke test and development verification scripts.
 - Added local deployment and backup/restore guides.
 - GitHub Actions run 51912012701 passed all seven jobs on commit 33a6505be3d24da0fc04f08d275adbdedfe90606.
-- Python 3.11, 3.12, 3.13, 3.14 and 3.15 each passed Ruff, all 63 tests and bytecode compilation.
-- The 0.3.0 wheel build/install/recovery smoke test and Windows PowerShell install/recovery smoke test passed.
 
 ## Earlier completed version 0.2.2
 
@@ -41,7 +46,8 @@ Updated: 2026-12-26
 
 ## Remaining blockers
 
-- The 0.4.0 workflow must pass before this version can be considered validated.
+- The desktop layout and workflows still need a manual visual review on the intended workstation and display configuration.
+- The actual operational workstation installation and agency backup/storage controls have not been performed or approved here.
 - No approved hosting target, identity provider or operational evidence environment is configured. No public deployment was attempted.
 - No release tag has been created; the connected GitHub actions do not expose tag creation.
 - Operational or evidentiary use still requires independent agency validation, calibrated survey procedures, access/backup controls and legal/procedural review.
