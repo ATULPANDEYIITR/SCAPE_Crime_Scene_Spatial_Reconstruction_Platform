@@ -2,6 +2,49 @@
 
 All notable project changes are recorded here.
 
+## [0.4.0] - 2026-12-26
+
+### Added
+- Optional local Tkinter desktop workspace with scene creation/selection, evidence entry, scene overview and top-down XY preview.
+- Desktop actions for CSV import/export, integrity verification, JSON summary export, SVG export and native backup/restore.
+- New scape-desktop entry point and Windows run-desktop PowerShell wrapper.
+- Hidden-window desktop functional self-test and Windows CI validation of the optional Tkinter installation.
+- Desktop user and architecture documentation.
+
+### Design
+- Desktop interface uses the same validated models, repository, CSV, geometry and export functions as the CLI.
+- No HTTP server, network listener, remote storage, third-party runtime dependency or cloud upload path was introduced.
+- CLI remains fully usable on Python distributions that do not include Tkinter.
+
+## [0.3.0] - 2026-12-26
+
+### Added
+- Native scene backup command that validates the scene and audit history before writing a new, no-overwrite backup; restrictive file permissions are applied where supported.
+- Native scene restore command that validates backup schema, duplicate JSON keys, scene models and the entire event history before restoring into an empty scene ID.
+- Backup and restore preserve the original scene snapshot and event hashes instead of regenerating the audit history.
+- Bounded regular-file reads and symbolic-link checks are reused for backup restore.
+- Windows PowerShell install, run, smoke-test and development-verification scripts.
+- Dedicated deployment and backup/restore operations documentation.
+- CI wheel smoke test coverage for native backup and restore.
+
+### Security and operational boundaries
+- Backup files are not signed, encrypted or immutable; approved storage controls remain required.
+- Restore never overwrites an existing scene. Restore to a separate directory for recovery validation.
+- Public hosting remains intentionally unconfigured because no approved evidence-data environment exists.
+
+## [0.2.2] - 2026-12-26
+
+### Added
+- CSV evidence-row export with stable columns, deterministic JSON metadata encoding and round-trip-safe coordinates.
+- CLI export-csv command using the existing atomic no-overwrite file writer.
+- CSV serialization and CLI regression tests for quoting, embedded newlines, Unicode metadata, timestamps, re-import and overwrite refusal.
+
+### Fixed
+- Raise TypeError when parsed JSON is not an object, matching the invalid-type contract and Ruff's TRY004 rule.
+- Preserve the CSV importer's documented CsvImportError for invalid metadata value types.
+- Resolve the Ruff failure that caused the Python matrix jobs to stop before running tests on version 0.2.1.
+- Preserve actionable metadata nesting details in validation errors.
+
 ## [0.2.1] - 2026-12-23
 
 ### Security
@@ -40,4 +83,4 @@ All notable project changes are recorded here.
 
 ### Security and scope
 - No runtime third-party dependencies or network service.
-- Explicit limits describing what the application does not establish for forensic authenticity or chain of custody.
+- Explicit limits describing what SCAPE does not establish for forensic authenticity or chain of custody.

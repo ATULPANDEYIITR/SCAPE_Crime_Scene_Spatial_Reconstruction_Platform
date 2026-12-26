@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "scape-crime-scene-spatial-reconstruction"
-version = "0.2.1"
+version = "0.4.0"
 description = "Local-first spatial documentation and geometric summaries for crime-scene evidence locations"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -13,6 +13,7 @@ dependencies = []
 
 [project.scripts]
 scape = "scape.cli:main"
+scape-desktop = "scape.desktop:main"
 
 [tool.setuptools]
 package-dir = { "" = "src" }

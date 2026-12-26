@@ -28,9 +28,9 @@ def test_duplicate_scene_and_evidence_are_rejected(tmp_path) -> None:
     repository.create_scene(Scene("scene-1", "Test scene"))
     with pytest.raises(StoreError, match="already exists"):
         repository.create_scene(Scene("scene-1", "Duplicate"))
-    repository.add_evidence("scene-1", _item())
+    repository.add_evidence("scene-1", _item("item-1"))
     with pytest.raises(StoreError, match="already exists"):
-        repository.add_evidence("scene-1", _item())
+        repository.add_evidence("scene-1", _item("item-1"))
 
 
 def test_tampered_audit_event_is_detected(tmp_path) -> None:
@@ -155,3 +155,68 @@ def test_non_regular_scene_input_is_rejected(tmp_path) -> None:
     os.mkfifo(path)
     with pytest.raises(StoreError, match="regular files"):
         SceneRepository(tmp_path).load_scene("scene-1")
+
+
+def test_backup_and_restore_preserve_audit_history(tmp_path) -> None:
+    source = SceneRepository(tmp_path / "source")
+    source.create_scene(Scene("scene-1", "Backup test"))
+    source.add_evidence_batch("scene-1", (_item("item-1"), _item("item-2")))
+    source_audit = source.verify_integrity("scene-1")
+
+    backup = source.backup_scene("scene-1", tmp_path / "backups" / "scene-1-backup.json")
+    restored = SceneRepository(tmp_path / "restored")
+    scene = restored.restore_scene(backup)
+
+    assert scene.to_dict() == source.load_scene("scene-1").to_dict()
+    assert restored.verify_integrity("scene-1") == source_audit
+
+
+def test_backup_refuses_to_overwrite_existing_file(tmp_path) -> None:
+    repository = SceneRepository(tmp_path / "scenes")
+    repository.create_scene(Scene("scene-1", "Backup test"))
+    destination = tmp_path / "backup.json"
+    destination.write_text("preserve this file", encoding="utf-8")
+
+    with pytest.raises(StoreError, match="Refusing to overwrite"):
+        repository.backup_scene("scene-1", destination)
+    assert destination.read_text(encoding="utf-8") == "preserve this file"
+
+
+def test_restore_rejects_tampered_backup_without_creating_scene(tmp_path) -> None:
+    source = SceneRepository(tmp_path / "source")
+    source.create_scene(Scene("scene-1", "Backup test"))
+    backup = source.backup_scene("scene-1", tmp_path / "backup.json")
+    document = json.loads(backup.read_text(encoding="utf-8"))
+    document["scene"]["title"] = "Tampered"
+    backup.write_text(json.dumps(document), encoding="utf-8")
+
+    restored = SceneRepository(tmp_path / "restored")
+    with pytest.raises(StoreError, match="integrity check failed|does not match"):
+        restored.restore_scene(backup)
+    assert restored.list_scenes() == []
+
+
+def test_restore_refuses_to_replace_existing_scene(tmp_path) -> None:
+    source = SceneRepository(tmp_path / "source")
+    source.create_scene(Scene("scene-1", "Original"))
+    backup = source.backup_scene("scene-1", tmp_path / "backup.json")
+
+    restored = SceneRepository(tmp_path / "restored")
+    restored.create_scene(Scene("scene-1", "Existing target"))
+    with pytest.raises(StoreError, match="already exists"):
+        restored.restore_scene(backup)
+    assert restored.load_scene("scene-1").title == "Existing target"
+
+
+def test_restore_rejects_symbolic_backup_file(tmp_path) -> None:
+    source = SceneRepository(tmp_path / "source")
+    source.create_scene(Scene("scene-1", "Backup test"))
+    backup = source.backup_scene("scene-1", tmp_path / "backup.json")
+    link = tmp_path / "backup-link.json"
+    try:
+        link.symlink_to(backup)
+    except (OSError, NotImplementedError):
+        pytest.skip("Symbolic links are not available on this platform.")
+
+    with pytest.raises(StoreError, match="symbolic links"):
+        SceneRepository(tmp_path / "restored").restore_scene(link)

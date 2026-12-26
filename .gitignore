@@ -31,7 +31,10 @@ build/
 # Jupyter
 .ipynb_checkpoints/
 
-# Local scene records and exports (may contain sensitive information)
+# Local scene records, backup files and exports (may contain sensitive information)
 /data/
 /exports/
+/backups/
+/.scape-backups/
 *.scene.json
+*.scape-backup.json

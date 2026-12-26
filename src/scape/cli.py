@@ -9,7 +9,7 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-from .csvio import load_evidence_csv
+from .csvio import dump_evidence_csv, load_evidence_csv
 from .fileio import write_new_text
 from .geometry import reconstruct
 from .models import EvidenceItem, Point3D, Scene
@@ -43,13 +43,36 @@ def _parser() -> argparse.ArgumentParser:
     evidence.add_argument("--y", required=True, type=float, help="local Y coordinate in metres")
     evidence.add_argument("--z", required=True, type=float, help="local Z coordinate in metres")
     evidence.add_argument("--description", default="")
-    evidence.add_argument("--metadata", default="{}", help="JSON object containing non-sensitive notes")
+    evidence.add_argument(
+        "--metadata", default="{}", help="JSON object containing non-sensitive notes"
+    )
 
     csv_import = commands.add_parser(
         "import-csv", help="validate and atomically import evidence locations from CSV"
     )
     csv_import.add_argument("--scene-id", required=True)
     csv_import.add_argument("--input", required=True, help="path to a UTF-8 CSV survey file")
+
+    csv_export = commands.add_parser(
+        "export-csv", help="export evidence rows to the documented UTF-8 CSV format"
+    )
+    csv_export.add_argument("--scene-id", required=True)
+    csv_export.add_argument(
+        "--output", required=True, help="new CSV output path; existing files are not overwritten"
+    )
+
+    backup = commands.add_parser(
+        "backup-scene", help="write a verified native scene backup without overwriting"
+    )
+    backup.add_argument("--scene-id", required=True)
+    backup.add_argument(
+        "--output", required=True, help="new backup JSON path; existing files are not overwritten"
+    )
+
+    restore = commands.add_parser(
+        "restore-scene", help="restore a verified native scene backup into this data directory"
+    )
+    restore.add_argument("--input", required=True, help="path to a native SCAPE scene backup")
 
     inspect = commands.add_parser("inspect", help="print a scene and its evidence records")
     inspect.add_argument("--scene-id", required=True)
@@ -60,7 +83,9 @@ def _parser() -> argparse.ArgumentParser:
 
     render = commands.add_parser("render-svg", help="export a top-down XY plan view as SVG")
     render.add_argument("--scene-id", required=True)
-    render.add_argument("--output", required=True, help="new SVG output path; existing files are not overwritten")
+    render.add_argument(
+        "--output", required=True, help="new SVG output path; existing files are not overwritten"
+    )
     render.add_argument("--width", type=int, default=1_200)
     render.add_argument("--height", type=int, default=800)
 
@@ -105,6 +130,38 @@ def main(argv: Sequence[str] | None = None) -> int:
                 "imported_count": len(items),
                 "evidence_count": len(updated.evidence),
                 "source": str(Path(args.input).expanduser()),
+            }
+        elif args.command == "export-csv":
+            scene = repository.load_scene(args.scene_id)
+            rendered = dump_evidence_csv(scene)
+            output_path = write_new_text(args.output, rendered)
+            result = {
+                "exported": True,
+                "format": "csv",
+                "path": str(output_path),
+                "evidence_count": len(scene.evidence),
+            }
+        elif args.command == "backup-scene":
+            output_path = repository.backup_scene(args.scene_id, args.output)
+            audit = repository.verify_integrity(args.scene_id)
+            result = {
+                "backed_up": True,
+                "scene_id": args.scene_id,
+                "path": str(output_path),
+                "event_count": audit["event_count"],
+                "head_hash": audit["head_hash"],
+                "note": "Native SCAPE data and audit events preserved; backup is not independently signed.",
+            }
+        elif args.command == "restore-scene":
+            scene = repository.restore_scene(args.input)
+            audit = repository.verify_integrity(scene.scene_id)
+            result = {
+                "restored": True,
+                "scene_id": scene.scene_id,
+                "title": scene.title,
+                "evidence_count": len(scene.evidence),
+                "event_count": audit["event_count"],
+                "head_hash": audit["head_hash"],
             }
         elif args.command == "inspect":
             result = repository.load_scene(args.scene_id).to_dict()

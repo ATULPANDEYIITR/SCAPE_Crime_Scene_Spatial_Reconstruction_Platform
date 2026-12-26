@@ -1,6 +1,7 @@
 import pytest
 
-from scape.csvio import CsvImportError, load_evidence_csv
+from scape.csvio import CsvImportError, dump_evidence_csv, load_evidence_csv
+from scape.models import EvidenceItem, Point3D, Scene
 
 
 def test_csv_import_reads_coordinates_and_optional_metadata(tmp_path) -> None:
@@ -79,3 +80,37 @@ def test_csv_import_rejects_duplicate_json_metadata_keys(tmp_path) -> None:
     )
     with pytest.raises(CsvImportError, match="duplicate JSON key"):
         load_evidence_csv(source)
+
+
+def test_csv_export_round_trips_evidence_fields(tmp_path) -> None:
+    item = EvidenceItem(
+        item_id="item-1",
+        label='Marker, "Alpha"',
+        category="trace",
+        position=Point3D(1.125, -2.5, 0.75),
+        description="First line, with a comma\nSecond line",
+        metadata={"note": 'say "hello"', "tags": ["trace", "β"], "nested": {"count": 2}},
+        recorded_at="2026-12-20T12:34:56+05:30",
+    )
+    scene = Scene("scene-1", "CSV export round trip", evidence=(item,))
+    source = tmp_path / "exported.csv"
+    source.write_text(dump_evidence_csv(scene), encoding="utf-8", newline="")
+
+    imported = load_evidence_csv(source)
+
+    assert len(imported) == 1
+    assert imported[0].to_dict() == item.to_dict()
+
+
+def test_csv_export_of_empty_scene_is_a_valid_header_only_document() -> None:
+    scene = Scene("scene-empty", "Empty scene")
+    result = dump_evidence_csv(scene)
+    assert result.startswith("item_id,label,category,x,y,z,description,metadata,recorded_at\n")
+    assert result.count("\n") == 1
+
+
+def test_csv_export_respects_the_import_byte_limit(monkeypatch) -> None:
+    monkeypatch.setattr("scape.csvio.MAX_CSV_BYTES", 16)
+    scene = Scene("scene-small", "Size-bound export")
+    with pytest.raises(ValueError, match="CSV export exceeds the 16-byte limit"):
+        dump_evidence_csv(scene)

@@ -31,5 +31,5 @@ def loads_json_object(value: str, *, field_name: str) -> dict[str, Any]:
     except (json.JSONDecodeError, RecursionError) as exc:
         raise ValueError(f"{field_name} must contain valid JSON.") from exc
     if not isinstance(parsed, dict):
-        raise ValueError(f"{field_name} must be a JSON object.")
+        raise TypeError(f"{field_name} must be a JSON object.")
     return parsed
