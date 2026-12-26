@@ -13,11 +13,12 @@ SCAPE is a local-first Python command-line toolkit for recording surveyed eviden
 - Import multiple surveyed locations from a strict CSV format. All rows are validated before one atomic scene update.
 - Export evidence rows to the same documented CSV format, preserving coordinates, descriptions, metadata and recorded timestamps for re-import.
 - Generate a self-contained SVG top-down XY plan view, with numeric axes and Z-coordinate tooltips.
-- Validate identifiers, timezone-aware timestamps, coordinate values, metadata and scene size.
 - Calculate a 3D centroid, axis-aligned bounds, extents and pairwise distances for manageable scenes.
 - Export machine-readable reconstruction summaries as JSON.
 - Maintain a SHA-256-linked application event history and verify its structure, chain and reconstructed scene snapshot.
-- Refuse to overwrite existing export files; write exports through temporary files and atomic creation.
+- Back up complete native scene documents and restore them only after validating the schema and original audit history.
+- Provide Windows PowerShell installation, runtime and synthetic backup/restore smoke-test scripts.
+- Refuse to overwrite existing export, backup or scene files.
 - Run offline after installation. No API key, cloud service, database server or external network connection is required.
 
 ## Requirements
@@ -41,7 +42,23 @@ python -m pip install -e .
 python -m pip install -r requirements-dev.txt
 ~~~
 
-You can also run directly from a source checkout with python main.py or python -m scape after setting PYTHONPATH=src (PowerShell: $env:PYTHONPATH = "src").
+### Windows PowerShell
+
+The repository includes a workstation installer and command wrapper:
+
+~~~powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\scripts\install.ps1
+.\scripts\run-scape.ps1 --help
+~~~
+
+The installer creates a project-local virtual environment and a default data directory under %LOCALAPPDATA%\SCAPE\data\scenes. Run the synthetic backup/restore smoke test after installation:
+
+~~~powershell
+.\scripts\smoke-test.ps1
+~~~
+
+See [Local deployment and operations](docs/deployment.md) for Windows, Linux and macOS instructions.
 
 ## Quick start
 
@@ -92,6 +109,27 @@ marker-002,Marker 2,marker,2.00,3.50,0.15,Training sample,"{""source"":""survey"
 
 CSV files are plaintext and may contain sensitive locations or notes. Store and transfer them only through approved locations. Existing output paths are never overwritten; choose a new path for each export.
 
+## Native backup and restore
+
+A native backup preserves the complete scene JSON document, including scene metadata, evidence records and the existing audit event history. It is not equivalent to CSV export.
+
+Create a backup at a new path:
+
+~~~bash
+scape --data-dir ./data/scenes backup-scene --scene-id scene-001 --output ./backups/scene-001.scape-backup.json
+~~~
+
+Restore the backup into an empty data directory:
+
+~~~bash
+scape --data-dir ./restored-scenes restore-scene --input ./backups/scene-001.scape-backup.json
+scape --data-dir ./restored-scenes verify --scene-id scene-001
+~~~
+
+The restore operation checks the schema, duplicate JSON keys, file size, file type and complete event chain before writing. It refuses to overwrite an existing scene and preserves the original event hashes instead of creating a replacement event history. Restore to a separate directory first and compare the restored records with your approved source records.
+
+The backup is plaintext JSON. It is not encrypted, signed, immutable or a legal chain-of-custody artifact. Store independent copies on separately controlled, approved backup storage. See [Native backup and restore](docs/backup-restore.md).
+
 ## SVG plan view
 
 The render-svg command creates a self-contained SVG showing the supplied XY coordinates from above. Axis tick labels are in metres. Each marker's tooltip includes its item ID, label and X/Y/Z coordinates. The view is a visualization aid only; it is not a surveyed drawing, mesh, photo reconstruction or reconstruction of unmeasured geometry.
@@ -112,6 +150,8 @@ The SVG escapes scene and evidence text before embedding it. Existing output pat
 | add-evidence | Add one uniquely identified evidence-location point. |
 | import-csv | Validate and atomically import a CSV batch. |
 | export-csv | Export all evidence rows to the documented CSV format. |
+| backup-scene | Validate and back up a complete native scene document. |
+| restore-scene | Validate and restore a native backup into an empty scene ID. |
 | inspect | Print a scene and its evidence records. |
 | reconstruct | Calculate spatial statistics and print JSON or write it to --output. |
 | render-svg | Export a top-down XY plan view as SVG. |
@@ -147,20 +187,21 @@ Scene files are designed for one writer process at a time. Individual writes are
 - src/scape/models.py: validated scene, evidence and point models with deeply immutable metadata.
 - src/scape/strictjson.py: duplicate-key-safe JSON parsing for user input and stored records.
 - src/scape/geometry.py: deterministic 3D geometric calculations.
-- src/scape/repository.py: local JSON persistence, atomic writes, file bounds and event-chain verification.
+- src/scape/repository.py: local JSON persistence, atomic writes, verified native backup/restore and event-chain verification.
 - src/scape/csvio.py: strict CSV import and stable evidence-row export.
 - src/scape/visualization.py: escaped, dependency-free SVG plan view.
 - src/scape/fileio.py: atomic no-overwrite exports.
 - src/scape/cli.py: command parsing and JSON output.
+- scripts/: Windows install, run, synthetic smoke test and development verification helpers.
 - tests/: model, geometry, CSV, SVG, persistence and CLI tests.
 
 The application deliberately has no network listener or hosted data plane. This keeps scene data local by default and avoids exposing sensitive location records through a public endpoint.
 
 ## Deployment and operations
 
-Install the package on an agency-managed workstation or approved isolated environment using the Installation steps. Select a storage directory on an access-controlled, encrypted volume covered by the agency's backup and retention policy. Restrict access to the data directory, preserve original files, and export only to approved destinations. Test restore procedures before relying on backups. Do not deploy the tool as a public web service or put real case records into a public repository.
+Install the package on an agency-managed workstation or approved isolated environment. Select a storage directory on an access-controlled, encrypted volume covered by the agency's backup and retention policy. Restrict access to the data directory, preserve original files, and export only to approved destinations. Test restore procedures before relying on backups. Do not deploy the tool as a public web service or put real case records into a public repository.
 
-A release artifact can be built with python -m pip install build followed by python -m build. Continuous integration tests Python 3.11-3.15, pins GitHub Actions to immutable releases, runs tests and static checks, compiles source, builds distributions and smoke-tests the installed wheel. No cloud deployment is configured because the application is intentionally local-first and the repository contains no approved hosting or evidence-data environment.
+The Windows installer and command wrapper are in scripts/. The project CI runs lint, tests and bytecode compilation on Python 3.11-3.15 and builds, installs and smoke-tests the wheel in isolation, including the native backup/restore workflow. No cloud deployment is configured because the application is intentionally local-first and the repository contains no approved hosting or evidence-data environment.
 
 ## Development and verification
 
@@ -172,13 +213,15 @@ ruff check .
 python -m compileall -q src main.py tests
 ~~~
 
+On Windows, run scripts/verify.ps1 after installing the development requirements. Run scripts/smoke-test.ps1 after installing the application.
+
 ## Troubleshooting
 
-- **scape is not recognized:** reinstall with python -m pip install ., or use python -m scape from an editable installation.
-- **Scene already exists:** choose a new scene ID. SCAPE does not overwrite an existing scene on creation.
+- **scape is not recognized:** reinstall with python -m pip install ., or use the scripts/run-scape.ps1 wrapper on Windows.
+- **Scene already exists:** choose a new scene ID. SCAPE does not overwrite an existing scene on creation or restore.
 - **Duplicate item ID:** choose a new item ID or correct the CSV. CSV imports are all-or-nothing.
-- **Duplicate JSON key:** correct the CLI metadata string or CSV metadata cell. Duplicate keys are intentionally rejected.
-- **Existing export path:** choose a new JSON, CSV or SVG path. SCAPE deliberately refuses to overwrite exports.
+- **Invalid backup:** preserve the original backup file and verify its source; restore rejects invalid documents and broken audit histories.
+- **Existing export or backup path:** choose a new destination. SCAPE deliberately refuses to overwrite files.
 - **Scene does not exist:** check --data-dir and the exact scene ID used when it was created.
 - **Invalid coordinate:** coordinates must be finite numeric values within the documented numeric bound. Convert all measurements to metres before entry.
 - **Audit verification fails:** stop editing the file. Preserve a copy of the original data and follow your agency's incident and evidence-preservation procedure.

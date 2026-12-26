@@ -61,13 +61,18 @@ jobs:
           source .venv-smoke/bin/activate
           python -m pip install --no-deps dist/*.whl
           scape --help >/dev/null
-      - name: Smoke-test scene creation, recording, verification and export
+      - name: Smoke-test scene creation, recording, verification, export and recovery
         run: |
           source .venv-smoke/bin/activate
           data_dir="$(mktemp -d)"
           export_dir="$(mktemp -d)"
+          restore_dir="$(mktemp -d)"
           scape --data-dir "$data_dir" create-scene --scene-id ci-scene --title "CI smoke test"
           scape --data-dir "$data_dir" add-evidence --scene-id ci-scene --item-id ci-marker --label "CI marker" --category marker --x 1 --y 2 --z 3 --metadata '{"source":"ci"}'
           scape --data-dir "$data_dir" verify --scene-id ci-scene
           scape --data-dir "$data_dir" reconstruct --scene-id ci-scene --output "$export_dir/scene.json"
+          scape --data-dir "$data_dir" export-csv --scene-id ci-scene --output "$export_dir/scene.csv"
+          scape --data-dir "$data_dir" backup-scene --scene-id ci-scene --output "$export_dir/ci-scene.scape-backup.json"
+          scape --data-dir "$restore_dir" restore-scene --input "$export_dir/ci-scene.scape-backup.json"
+          scape --data-dir "$restore_dir" verify --scene-id ci-scene
           python -c 'import json,sys; data=json.load(open(sys.argv[1], encoding="utf-8")); assert data["evidence_count"] == 1' "$export_dir/scene.json"

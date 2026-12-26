@@ -13,6 +13,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from .fileio import write_new_text
 from .models import EvidenceItem, Scene, utc_now
 from .strictjson import unique_object
 
@@ -141,39 +142,8 @@ class SceneRepository:
             raise StoreError(f"Audit history cannot rebuild the stored scene: {exc}") from exc
         return previous
 
-    def _read_document(self, scene_id: str) -> dict[str, Any]:
-        path = self._path(scene_id)
-        descriptor = -1
-        try:
-            if path.is_symlink():
-                raise StoreError("Scene files must not be symbolic links.")
-            flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
-            descriptor = os.open(path, flags)
-            if not stat.S_ISREG(os.fstat(descriptor).st_mode):
-                raise StoreError("Scene records must be regular files.")
-            with os.fdopen(descriptor, "rb") as stream:
-                descriptor = -1
-                payload = stream.read(MAX_SCENE_FILE_BYTES + 1)
-            if len(payload) > MAX_SCENE_FILE_BYTES:
-                raise StoreError(
-                    f"Scene file exceeds the {MAX_SCENE_FILE_BYTES}-byte safety limit."
-                )
-            document = json.loads(payload.decode("utf-8"), object_pairs_hook=unique_object)
-        except FileNotFoundError as exc:
-            raise StoreError(f"Scene {scene_id!r} does not exist.") from exc
-        except StoreError:
-            raise
-        except RecursionError as exc:
-            raise StoreError("Scene document nesting exceeds the supported parser depth.") from exc
-        except (OSError, UnicodeError, ValueError) as exc:
-            raise StoreError(f"Cannot read scene {scene_id!r}: {exc}") from exc
-        finally:
-            if descriptor != -1:
-                try:
-                    os.close(descriptor)
-                except OSError:
-                    pass
-
+    @classmethod
+    def _validate_document(cls, document: Any) -> dict[str, Any]:
         if (
             not isinstance(document, dict)
             or type(document.get("schema_version")) is not int
@@ -185,12 +155,61 @@ class SceneRepository:
         if not isinstance(document.get("scene"), dict):
             raise StoreError("Scene document is missing its scene object.")
         try:
-            self._verify_events(document.get("audit_events"), document["scene"])
+            cls._verify_events(document.get("audit_events"), document["scene"])
+            Scene.from_dict(document["scene"])
         except StoreError:
             raise
         except (TypeError, ValueError, KeyError) as exc:
-            raise StoreError(f"Audit history is invalid: {exc}") from exc
+            raise StoreError(f"Scene document is invalid: {exc}") from exc
         return document
+
+    @classmethod
+    def _read_document_path(
+        cls,
+        path: Path,
+        *,
+        record_label: str,
+        missing_message: str,
+    ) -> dict[str, Any]:
+        """Read and validate a bounded regular JSON file without following symlinks."""
+        descriptor = -1
+        try:
+            if path.is_symlink():
+                raise StoreError("Scene and backup files must not be symbolic links.")
+            flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+            descriptor = os.open(path, flags)
+            if not stat.S_ISREG(os.fstat(descriptor).st_mode):
+                raise StoreError("Scene and backup records must be regular files.")
+            with os.fdopen(descriptor, "rb") as stream:
+                descriptor = -1
+                payload = stream.read(MAX_SCENE_FILE_BYTES + 1)
+            if len(payload) > MAX_SCENE_FILE_BYTES:
+                raise StoreError(
+                    f"Scene or backup file exceeds the {MAX_SCENE_FILE_BYTES}-byte safety limit."
+                )
+            document = json.loads(payload.decode("utf-8"), object_pairs_hook=unique_object)
+        except FileNotFoundError as exc:
+            raise StoreError(missing_message) from exc
+        except StoreError:
+            raise
+        except RecursionError as exc:
+            raise StoreError("Scene document nesting exceeds the supported parser depth.") from exc
+        except (OSError, UnicodeError, ValueError) as exc:
+            raise StoreError(f"Cannot read {record_label}: {exc}") from exc
+        finally:
+            if descriptor != -1:
+                try:
+                    os.close(descriptor)
+                except OSError:
+                    pass
+        return cls._validate_document(document)
+
+    def _read_document(self, scene_id: str) -> dict[str, Any]:
+        return self._read_document_path(
+            self._path(scene_id),
+            record_label=f"scene {scene_id!r}",
+            missing_message=f"Scene {scene_id!r} does not exist.",
+        )
 
     def _write_document(
         self, path: Path, document: dict[str, Any], *, create_only: bool = False
@@ -298,6 +317,37 @@ class SceneRepository:
 
     def add_evidence(self, scene_id: str, item: EvidenceItem) -> Scene:
         return self.add_evidence_batch(scene_id, (item,))
+
+    def backup_scene(self, scene_id: str, destination: str | Path) -> Path:
+        """Write a verified native scene document to a new backup file.
+
+        This preserves the current scene snapshot and audit events. It does not
+        create an independently signed or immutable evidence archive.
+        """
+        document = self._read_document(scene_id)
+        serialized = json.dumps(document, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
+        try:
+            return write_new_text(destination, serialized)
+        except OSError as exc:
+            raise StoreError(f"Cannot create scene backup: {exc}") from exc
+
+    def restore_scene(self, source: str | Path) -> Scene:
+        """Restore a validated native scene backup without replacing an existing scene."""
+        backup_path = Path(source).expanduser()
+        document = self._read_document_path(
+            backup_path,
+            record_label=f"scene backup {backup_path}",
+            missing_message=f"Scene backup {str(backup_path)!r} does not exist.",
+        )
+        try:
+            scene = Scene.from_dict(document["scene"])
+            target = self._path(scene.scene_id)
+            self._write_document(target, document, create_only=True)
+            return scene
+        except StoreError:
+            raise
+        except (TypeError, ValueError) as exc:
+            raise StoreError(f"Scene backup contains invalid data: {exc}") from exc
 
     def verify_integrity(self, scene_id: str) -> dict[str, Any]:
         document = self._read_document(scene_id)

@@ -61,6 +61,19 @@ def _parser() -> argparse.ArgumentParser:
         "--output", required=True, help="new CSV output path; existing files are not overwritten"
     )
 
+    backup = commands.add_parser(
+        "backup-scene", help="write a verified native scene backup without overwriting"
+    )
+    backup.add_argument("--scene-id", required=True)
+    backup.add_argument(
+        "--output", required=True, help="new backup JSON path; existing files are not overwritten"
+    )
+
+    restore = commands.add_parser(
+        "restore-scene", help="restore a verified native scene backup into this data directory"
+    )
+    restore.add_argument("--input", required=True, help="path to a native SCAPE scene backup")
+
     inspect = commands.add_parser("inspect", help="print a scene and its evidence records")
     inspect.add_argument("--scene-id", required=True)
 
@@ -127,6 +140,28 @@ def main(argv: Sequence[str] | None = None) -> int:
                 "format": "csv",
                 "path": str(output_path),
                 "evidence_count": len(scene.evidence),
+            }
+        elif args.command == "backup-scene":
+            output_path = repository.backup_scene(args.scene_id, args.output)
+            audit = repository.verify_integrity(args.scene_id)
+            result = {
+                "backed_up": True,
+                "scene_id": args.scene_id,
+                "path": str(output_path),
+                "event_count": audit["event_count"],
+                "head_hash": audit["head_hash"],
+                "note": "Native SCAPE data and audit events preserved; backup is not independently signed.",
+            }
+        elif args.command == "restore-scene":
+            scene = repository.restore_scene(args.input)
+            audit = repository.verify_integrity(scene.scene_id)
+            result = {
+                "restored": True,
+                "scene_id": scene.scene_id,
+                "title": scene.title,
+                "evidence_count": len(scene.evidence),
+                "event_count": audit["event_count"],
+                "head_hash": audit["head_hash"],
             }
         elif args.command == "inspect":
             result = repository.load_scene(args.scene_id).to_dict()

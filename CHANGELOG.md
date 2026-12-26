@@ -2,6 +2,22 @@
 
 All notable project changes are recorded here.
 
+## [0.3.0] - 2026-12-26
+
+### Added
+- Native scene backup command that validates the scene and audit history before writing a private, no-overwrite backup.
+- Native scene restore command that validates backup schema, duplicate JSON keys, scene models and the entire event history before restoring into an empty scene ID.
+- Backup and restore preserve the original scene snapshot and event hashes instead of regenerating the audit history.
+- Bounded regular-file reads and symbolic-link checks are reused for backup restore.
+- Windows PowerShell install, run, smoke-test and development-verification scripts.
+- Dedicated deployment and backup/restore operations documentation.
+- CI wheel smoke test coverage for native backup and restore.
+
+### Security and operational boundaries
+- Backup files are not signed, encrypted or immutable; approved storage controls remain required.
+- Restore never overwrites an existing scene. Restore to a separate directory for recovery validation.
+- Public hosting remains intentionally unconfigured because no approved evidence-data environment exists.
+
 ## [0.2.2] - 2026-12-26
 
 ### Added
@@ -13,6 +29,7 @@ All notable project changes are recorded here.
 - Raise TypeError when parsed JSON is not an object, matching the invalid-type contract and Ruff's TRY004 rule.
 - Preserve the CSV importer's documented CsvImportError for invalid metadata value types.
 - Resolve the Ruff failure that caused the Python matrix jobs to stop before running tests on version 0.2.1.
+- Preserve actionable metadata nesting details in validation errors.
 
 ## [0.2.1] - 2026-12-23
 
@@ -52,4 +69,4 @@ All notable project changes are recorded here.
 
 ### Security and scope
 - No runtime third-party dependencies or network service.
-- Explicit limits describing what the application does not establish for forensic authenticity or chain of custody.
+- Explicit limits describing what SCAPE does not establish for forensic authenticity or chain of custody.
