@@ -80,7 +80,7 @@ The desktop workspace provides scene creation and selection, evidence-point entr
 
 The XY preview is a two-dimensional projection; it does not represent a true 3D reconstruction. The table retains X/Y/Z values. Use the native scene JSON or backup for the complete local event history.
 
-Tkinter is part of Python's standard library but may be omitted from some Python distributions. The command-line interface remains available when Tkinter is unavailable. Check the desktop runtime without opening a window by running `scape-desktop --check`.
+Tkinter is part of Python's standard library but may be omitted from some Python distributions. The command-line interface remains available when Tkinter is unavailable. Check runtime support without opening a window using `scape-desktop --check`. Exercise the desktop widgets and a temporary synthetic scene/backup workflow using `scape-desktop --self-test`.
 
 ## Quick start
 

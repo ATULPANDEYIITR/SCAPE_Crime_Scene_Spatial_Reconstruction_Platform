@@ -596,10 +596,10 @@ def _run_desktop_self_test() -> int:
             if source_audit["head_hash"] != restored_audit["head_hash"]:
                 raise RuntimeError("Desktop self-test backup/restore changed the audit chain.")
 
-        sys.stdout.write("SCAPE desktop self-test passed.\\n")
+        sys.stdout.write("SCAPE desktop self-test passed.\n")
         return 0
     except Exception as exc:
-        sys.stderr.write(f"SCAPE desktop self-test failed: {exc}\\n")
+        sys.stderr.write(f"SCAPE desktop self-test failed: {exc}\n")
         return 2
     finally:
         if root is not None:
@@ -642,6 +642,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.check:
         sys.stdout.write("Tkinter desktop support is available.\n")
         return 0
+
+    if args.self_test:
+        return _run_desktop_self_test()
 
     try:
         root = tk.Tk()
